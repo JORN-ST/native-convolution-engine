@@ -208,7 +208,8 @@ int main(int argc, char **argv) {
         return 2;
     }
     int maxnt = atoi(argv[1]);
-    printf("FFTW %s N=%d\n", fftwf_version, N);
+    // Avoid importing the FFTW data symbol from Windows shared libraries.
+    printf("FFTW single-precision N=%d\n", N);
     ofstream profile("profile.csv");
     profile << "taps,method,fft,threads,MSamples\n";
     bool ok = true;
