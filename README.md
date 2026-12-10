@@ -113,6 +113,10 @@ Numerical tests cover zero, impulse, deterministic random real and complex input
 
 The benchmark produces 32,768 complex output samples per invocation. Timing uses the best of three runs after warmup; FFT planning is excluded and thread creation is included.
 
+### C11 vs C++11 vs C++20 — measured implementation comparison
+
+On an Intel Core i5-580M Linux system, C11 reached 68.98 MSamples/s on average across four filter lengths, approximately 7.0% above C++20. All 360 tested configurations passed numerical verification. See the [full benchmark report](benchmarks/implementation-comparison-2026-12-10.md) for measurements, source revisions, reproduction commands and limitations.
+
 ### Recorded Windows results
 
 | Taps | Method | FFT | Threads | MSamples/s |
