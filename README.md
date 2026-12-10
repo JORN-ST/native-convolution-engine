@@ -211,3 +211,5 @@ Version 2.0 remains a fixed-size experimental benchmark. It is not a production 
 ## License
 
 GNU General Public License version 3 (GPL-3.0-only); see [LICENSE](LICENSE). FFTW is separately licensed under GPL-2.0-or-later.
+
+See [CHANGELOG.md](CHANGELOG.md) for the repository history.
