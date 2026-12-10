@@ -4,6 +4,10 @@
 
 ## Executive summary
 
+**Updated conclusion:** three additional rotated-order sweeps reduced C11's observed mean advantage over C++20 to 2.49%. All 1,080 additional configuration checks passed. See the [follow-up results](#follow-up-three-repeated-sweeps-10-december-2026) below. The original single-sweep results are retained for transparency.
+
+### Initial single sweep
+
 On the tested Intel Core i5-580M Linux system, C11 achieved the highest measured throughput for every tested filter length. Its mean throughput across the four workloads was 68.98 MSamples/s, approximately 7.0% above C++20. Overlap-save (OLS) won in all twelve branch/workload combinations. All 360 tested configurations passed the benchmark's numerical checks.
 
 ## Test environment
@@ -73,6 +77,43 @@ The program also generates profile.csv.
 
 ## Interpretation and limitations
 
-These are measured results for specific implementations, not evidence that the C11 language standard is inherently faster than C++. Differences in threading, compiler code generation, memory handling and autotuning may contribute. The arithmetic mean is an equally weighted descriptive summary, not a workload-weighted metric. Only one sequential sweep per branch was completed, in order C++20, C11, C++11; independent repetitions, randomized ordering and controlled CPU frequency/load are needed for robust statistical conclusions. No confidence intervals are claimed. Windows and other devices were not measured in this comparative run. Numerical PASS results apply only to the tested configurations.
+These are measured results for specific implementations, not evidence that the C11 language standard is inherently faster than C++. Differences in threading, compiler code generation, memory handling and autotuning may contribute. The arithmetic mean is an equally weighted descriptive summary, not a workload-weighted metric. In the initial experiment, one sequential sweep per branch was completed, in order C++20, C11, C++11; independent repetitions, randomized ordering and controlled CPU frequency/load are needed for robust statistical conclusions. No confidence intervals are claimed. Windows and other devices were not measured in this comparative run. Numerical PASS results apply only to the tested configurations.
 
 The most promising next steps are repeated fixed-hardware measurements, matched-kernel comparisons and profiling of threading and FFT overhead.
+
+## Follow-up: three repeated sweeps (10 December 2026)
+
+The same compiled binaries and hardware were reused. Each of three rounds ran all three branches sequentially, rotating order: C++20/C11/C++11, C++11/C++20/C11, C11/C++11/C++20. Each sweep retained the best valid configuration per filter length. The median of these three best-configuration throughputs is reported below, in MSamples/s.
+
+| FIR taps | C11 | C++11 | C++20 |
+|---:|---:|---:|---:|
+| 32 | 85.0962 | **86.0222** | 84.8831 |
+| 128 | **78.6322** | 73.2249 | 72.0851 |
+| 512 | 55.9749 | 55.0546 | **57.5817** |
+| 2048 | **45.6320** | 44.8558 | 44.3406 |
+| Mean of medians | **66.3338** | 64.7894 | 64.7226 |
+| Relative to C11 | 100% | 97.67% | 97.57% |
+
+### Individual sweep results
+
+| Implementation | FIR taps | Round 1 | Round 2 | Round 3 |
+|---|---:|---:|---:|---:|
+| C11 | 32 | 84.2417 | 85.0962 | 88.3208 |
+| C11 | 128 | 79.2499 | 78.6322 | 73.1772 |
+| C11 | 512 | 55.1345 | 55.9749 | 59.5401 |
+| C11 | 2048 | 45.8472 | 43.8732 | 45.632 |
+| C++11 | 32 | 86.2993 | 86.0222 | 84.1811 |
+| C++11 | 128 | 74.2211 | 73.2249 | 70.2561 |
+| C++11 | 512 | 56.472 | 55.0546 | 53.4 |
+| C++11 | 2048 | 45.3552 | 44.8558 | 42.2849 |
+| C++20 | 32 | 86.0979 | 84.8831 | 84.4349 |
+| C++20 | 128 | 75.2018 | 71.6447 | 72.0851 |
+| C++20 | 512 | 57.5817 | 53.4131 | 59.8405 |
+| C++20 | 2048 | 44.3406 | 45.2046 | 44.0767 |
+
+### Verification and conclusions
+
+All 1,080 additional benchmark configurations passed the numerical tolerance check (360 per implementation, zero FAIL); including the initial sweep, 1,440 configuration checks passed. Overlap-save was the fastest method in all 36 follow-up branch/workload/round combinations.
+
+C11 leads the equally weighted mean by 2.49% over C++20 and 2.38% over C++11, substantially less than the initial single-sweep result. C++11 and C++20 differ by approximately 0.10% in this summary. The results do not establish an inherent language-standard performance advantage or statistical significance. CPU frequency and background load were not controlled; the implementations and winning FFT/thread configurations differ. A matched-kernel comparison and more repetitions are needed to isolate language effects. No Windows measurements were added.
+
