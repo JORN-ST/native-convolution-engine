@@ -18,7 +18,7 @@ using namespace std;
 struct IQ {
     float r, i;
 };
-static_assert(sizeof(IQ) == 8);
+static_assert(sizeof(IQ) == 8, "IQ must contain two floats");
 constexpr int N = 32768;
 using Clock = chrono::steady_clock;
 template <class F> void parallel(int n, int nt, F f) {
