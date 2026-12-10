@@ -115,7 +115,15 @@ The benchmark produces 32,768 complex output samples per invocation. Timing uses
 
 ### C11 vs C++11 vs C++20 — measured implementation comparison
 
-On an Intel Core i5-580M Linux system, C11 reached 68.98 MSamples/s on average across four filter lengths, approximately 7.0% above C++20. All 360 tested configurations passed numerical verification. See the [full benchmark report](benchmarks/implementation-comparison-2026-12-10.md) for measurements, source revisions, reproduction commands and limitations.
+On an Intel Core i5-580M Linux system, three rotated-order benchmark sweeps yielded the following mean of per-filter median throughputs:
+
+| Implementation | MSamples/s | Relative to C11 |
+|---|---:|---:|
+| C11 | 66.33 | 100% |
+| C++11 | 64.79 | 97.67% |
+| C++20 | 64.72 | 97.57% |
+
+C11 led C++20 by 2.49%, down from 7.0% in the initial single sweep. All 1,080 additional configuration checks passed (1,440 including the initial sweep). These measurements compare specific implementations, not inherent language speed. See the [full benchmark report](benchmarks/implementation-comparison-2026-12-10.md) for individual measurements, source revisions, reproduction commands and limitations.
 
 ### Recorded Windows results
 
