@@ -1,5 +1,7 @@
 # Native Convolution Engine 2.0
 
+[![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
+
 Experimental C++20 complex-IQ FIR benchmark comparing register-blocked SIMD, FFTW overlap-save (OLS) and overlap-add (OLA).
 
 ## Features
@@ -37,3 +39,18 @@ This is a fixed-size benchmark prototype, not a production streaming API. The fo
 ## License
 
 Licensed under the GNU General Public License version 3 (GPL-3.0-only). See [LICENSE](LICENSE). FFTW is separately licensed under GPL-2.0-or-later.
+
+## Continuous integration
+
+Run locally with CMake and CTest:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The CI matrix covers GCC, Clang, MSVC and ARM64, with numerical tests,
+sanitizers, static analysis and benchmark artifacts. Hosted runner timing
+is informational, not a strict performance regression threshold.
+Use NCE_AVX2=ON only on processors supporting AVX2 and FMA.

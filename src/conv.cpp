@@ -9,7 +9,7 @@
 #include <string>
 #include <limits>
 #include <fstream>
-#ifdef __ARM_NEON
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
 #include <arm_neon.h>
 #else
 #include <immintrin.h>
@@ -37,7 +37,7 @@ void direct(const vector<float> &xr, const vector<float> &xi, const vector<IQ> &
     int m = h.size();
 #if defined(__AVX2__)
     constexpr int L = 8;
-#elif defined(__ARM_NEON)
+#elif defined(__ARM_NEON) || defined(__ARM_NEON__)
     constexpr int L = 4;
 #else
     constexpr int L = 4;
@@ -65,7 +65,7 @@ void direct(const vector<float> &xr, const vector<float> &xi, const vector<IQ> &
             _mm256_store_ps(r + L, r1);
             _mm256_store_ps(i, i0);
             _mm256_store_ps(i + L, i1);
-#elif defined(__ARM_NEON)
+#elif defined(__ARM_NEON) || defined(__ARM_NEON__)
 float32x4_t r0=vdupq_n_f32(0),r1=r0,i0=r0,i1=r0;for(int k=0;k<m;k++){auto ar=vdupq_n_f32(h[k].r),ai=vdupq_n_f32(h[k].i);auto x0=vld1q_f32(&xr[j+k]),x1=vld1q_f32(&xr[j+k+L]),z0=vld1q_f32(&xi[j+k]),z1=vld1q_f32(&xi[j+k+L]);r0=vfmaq_f32(r0,x0,ar);r0=vfmsq_f32(r0,z0,ai);r1=vfmaq_f32(r1,x1,ar);r1=vfmsq_f32(r1,z1,ai);i0=vfmaq_f32(i0,x0,ai);i0=vfmaq_f32(i0,z0,ar);i1=vfmaq_f32(i1,x1,ai);i1=vfmaq_f32(i1,z1,ar);}float r[2*L],i[2*L];vst1q_f32(r,r0);vst1q_f32(r+L,r1);vst1q_f32(i,i0);vst1q_f32(i+L,i1);
 #else
 __m128 r0=_mm_setzero_ps(),r1=r0,i0=r0,i1=r0;for(int k=0;k<m;k++){auto ar=_mm_set1_ps(h[k].r),ai=_mm_set1_ps(h[k].i);auto x0=_mm_loadu_ps(&xr[j+k]),x1=_mm_loadu_ps(&xr[j+k+L]),z0=_mm_loadu_ps(&xi[j+k]),z1=_mm_loadu_ps(&xi[j+k+L]);r0=_mm_sub_ps(_mm_add_ps(r0,_mm_mul_ps(x0,ar)),_mm_mul_ps(z0,ai));r1=_mm_sub_ps(_mm_add_ps(r1,_mm_mul_ps(x1,ar)),_mm_mul_ps(z1,ai));i0=_mm_add_ps(_mm_add_ps(i0,_mm_mul_ps(x0,ai)),_mm_mul_ps(z0,ar));i1=_mm_add_ps(_mm_add_ps(i1,_mm_mul_ps(x1,ai)),_mm_mul_ps(z1,ar));}alignas(16) float r[2*L],i[2*L];_mm_store_ps(r,r0);_mm_store_ps(r+L,r1);_mm_store_ps(i,i0);_mm_store_ps(i+L,i1);
@@ -203,6 +203,10 @@ double bench(const char *method, int m, int p, int nt, F f, vector<IQ> &y, const
     return err < .0002 ? rate : -1;
 }
 int main(int argc, char **argv) {
+    if (argc != 2 || atoi(argv[1]) < 1 || atoi(argv[1]) > 64) {
+        fprintf(stderr, "Usage: native_convolution THREADS (1-64)\n");
+        return 2;
+    }
     int maxnt = atoi(argv[1]);
     printf("FFTW %s N=%d\n", fftwf_version, N);
     ofstream profile("profile.csv");
