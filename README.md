@@ -149,41 +149,60 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ## Roadmap — Native Convolution Engine 3.0
 
-The following items are **planned**, not implemented in version 2.0. Priorities may change as measurements and validation progress.
+**Updated: 10 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
 
-### Phase 1 — Reusable native library
+### Completed baseline (2.0)
 
-- [ ] Separate the engine, benchmark CLI and tests into independent targets.
-- [ ] Public C++20 API and optional stable C ABI for integration into existing C and embedded projects.
-- [ ] Variable signal lengths, filter sizes and block sizes, with tail handling and input validation.
-- [ ] RAII-managed FFT plans and buffers, documented ownership and error handling.
-- [ ] Runtime CPU feature detection and safe dispatch between portable scalar, SSE2, AVX2/FMA and NEON implementations.
+- [x] C11, C++11 and C++20 implementations available in separate branches.
+- [x] Direct SIMD FIR, FFTW overlap-save and overlap-add, multithreading and empirical configuration sweep.
+- [x] Linux implementation comparison: initial sweep plus three rotated-order follow-up sweeps, 1,440 successful numerical configuration checks.
+- [x] Publish [benchmark results and reproduction commands](benchmarks/implementation-comparison-2026-12-10.md).
 
-### Phase 2 — Streaming and adaptive execution
+The repeated Linux measurements show only a 2.49% mean advantage for C11 over C++20; this is not an isolated language effect. Retain C++20 as the primary API candidate and C11/C++11 as comparison implementations.
+
+### Phase 1 — Reproducible performance engineering (next priority)
+
+- [ ] Compare identical computational kernels across language standards with fixed FFT length, thread count, data layout and compiler flags.
+- [ ] Repeat measurements with balanced execution order, CPU affinity where appropriate, recorded CPU frequency/load and compiler/library versions.
+- [ ] Report median, dispersion, throughput, latency, thread scaling and numerical error; publish machine-readable CSV and reproduction scripts.
+- [ ] Profile direct FIR, FFT execution, memory transfers, overlap-add reduction and thread startup separately.
+- [ ] Extend comparisons to GCC/Clang, Windows and additional CPU architectures; distinguish fixed-hardware tests from hosted CI.
+- [ ] Establish numerical and performance regression baselines; avoid hard performance gates on variable hosted runners.
+
+### Phase 2 — Reusable native library
+
+- [ ] Separate engine, benchmark CLI and tests into independent CMake targets.
+- [ ] Public C++20 API and optional stable C ABI for C and embedded integration.
+- [ ] Variable signal, filter and block lengths, tail handling and input validation.
+- [ ] RAII-managed FFT plans and aligned reusable buffers, documented ownership and error handling.
+- [ ] Runtime CPU feature detection and safe scalar/SSE2/AVX2-FMA/NEON dispatch.
+
+### Phase 3 — Streaming and adaptive execution
 
 - [ ] Stateful overlap-add and overlap-save for continuous IQ streams.
-- [ ] Persistent worker pool and reusable aligned buffers to reduce per-block overhead.
-- [ ] Latency-aware autotuning with persistent profiles keyed by CPU, filter size and workload.
+- [ ] Persistent worker pool and allocation-free steady-state processing where practical.
+- [ ] Latency-aware autotuning with profiles keyed by CPU, filter size and workload.
 - [ ] Partitioned FFT convolution for long filters and low-latency applications.
-- [ ] Measure throughput, block latency, memory usage and scaling independently.
+- [ ] Measure block latency percentiles, memory usage and throughput against the 2.0 baseline.
 
-### Phase 3 — Additional hardware acceleration
+### Phase 4 — Additional hardware acceleration
 
-- [ ] AVX-512 and optional ARM SVE backends on supported hardware.
-- [ ] OpenCL backend for compatible heterogeneous CPU/GPU devices.
-- [ ] Optional CUDA backend and evaluation of cuFFT-based convolution.
+- [ ] Evaluate AVX-512 and ARM SVE on supported hardware.
+- [ ] Prototype OpenCL and optional CUDA/cuFFT backends.
 - [ ] Measure transfer overhead and CPU/GPU crossover points before automatic backend selection.
-- [ ] Explore tensor integration with LibTorch/PyTorch for research workloads; no current ML framework dependency.
+- [ ] Explore LibTorch/PyTorch tensor integration for research workloads; no current ML framework dependency.
 
-### Phase 4 — Production engineering and releases
+### Phase 5 — Release engineering and integration
 
-- [ ] Expand randomized and boundary-case tests, including non-aligned tails and streaming block boundaries.
-- [ ] Add code coverage, automated formatting checks and API documentation with Doxygen.
-- [ ] Reproducible benchmarks on fixed hardware and comparisons with appropriate external libraries.
+- [ ] Expand randomized and boundary-case tests, including non-aligned tails and streaming boundaries.
+- [ ] Add coverage, formatting checks, sanitizers across supported targets and Doxygen API documentation.
+- [ ] Compare against appropriate external DSP libraries under matched conditions.
 - [ ] Package validated binaries and libraries for Linux, Windows and macOS.
 - [ ] Publish versioned releases and examples for SDR, audio and embedded integration.
 
-The goal is to evolve the current fixed-size benchmark into a reusable, portable native signal-processing library without sacrificing numerical verification or reproducibility. No release date or performance improvement is guaranteed.
+### 3.0 release criteria
+
+A documented reusable CPU API, reproducible benchmark suite, numerical regression tests, portable builds and validated streaming behavior are the primary release targets. GPU and ML integrations are exploratory and not prerequisites for the initial CPU release. All unchecked items are planned, not implemented; no release date or speedup is guaranteed.
 
 ## Scope and limitations
 
