@@ -36,11 +36,11 @@ void direct(const vector<float> &xr, const vector<float> &xi, const vector<IQ> &
             int nt) {
     int m = h.size();
 #if defined(__AVX2__)
-    constexpr int L = 8;
+    enum { L = 8 };
 #elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-    constexpr int L = 4;
+    enum { L = 4 };
 #else
-    constexpr int L = 4;
+    enum { L = 4 };
 #endif
     parallel(N / (2 * L), nt, [&](int, int lo, int hi) {
         for (int g = lo; g < hi; g++) {
