@@ -1,0 +1,5 @@
+taps,method,fft,threads,MSamples
+32,SIMD,0,1,248.997
+128,OLS,2048,1,143.468
+512,OLS,2048,1,119.81
+2048,OLS,4096,1,75.6942
