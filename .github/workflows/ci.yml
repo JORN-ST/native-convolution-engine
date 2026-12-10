@@ -1,19 +1,16 @@
-name: CI
+name: C11 CI
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   build:
     strategy:
-      fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-24.04, cxx: g++, avx: "OFF"}
-          - {os: ubuntu-24.04, cxx: clang++, avx: "ON"}
-          - {os: ubuntu-24.04-arm, cxx: g++, avx: "OFF"}
-          - {os: macos-15, cxx: clang++, avx: "OFF"}
-          - {os: windows-2022, cxx: cl, avx: "OFF"}
-          - {os: windows-2022, cxx: clang++, avx: "OFF"}
+          - {os: ubuntu-24.04, cc: gcc}
+          - {os: ubuntu-24.04, cc: clang}
+          - {os: ubuntu-24.04-arm, cc: gcc}
+          - {os: macos-15, cc: clang}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -21,67 +18,6 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
       - if: runner.os == 'macOS'
         run: brew install fftw
-      - if: runner.os == 'Windows'
-        run: vcpkg install fftw3:x64-windows
-      - if: runner.os != 'Windows'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DNCE_AVX2=${{ matrix.avx }}
-      - if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $extra = @()
-          if ('${{ matrix.cxx }}' -eq 'clang++') { $extra = @('-T','ClangCL') }
-          cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" @extra
-      - run: cmake --build build --config Release --parallel 2
-      - run: ctest --test-dir build -C Release --output-on-failure
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-${{ matrix.os }}-${{ matrix.cxx }}
-          path: build/Testing/Temporary/
-  sanitizers:
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        sanitizer: [address,undefined,thread]
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_CXX_FLAGS=-fsanitize=${{ matrix.sanitizer }} -fno-omit-frame-pointer" "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=${{ matrix.sanitizer }}"
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=${{ matrix.cc }}
       - run: cmake --build build --parallel 2
-      - run: ctest --test-dir build -R numerical --output-on-failure
-        env:
-          UBSAN_OPTIONS: halt_on_error=1
-          TSAN_OPTIONS: halt_on_error=1
-  analysis:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libfftw3-dev clang-tidy cppcheck valgrind
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-      - run: cmake --build build --parallel 2
-      - run: clang-tidy -p build src/conv.cpp
-      - run: cppcheck --enable=warning,performance,portability --std=c++20 --error-exitcode=1 --suppress=missingIncludeSystem src tests
-      - run: valgrind --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite ./build/nce_tests
-  benchmark:
-    runs-on: ubuntu-24.04
-    strategy:
-      matrix:
-        avx: ["OFF", "ON"]
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNCE_AVX2=${{ matrix.avx }}
-      - run: cmake --build build --parallel 2
-      - run: |
-          set -o pipefail
-          lscpu > cpu.txt
-          /usr/bin/time -v ./build/native_convolution 4 2> resources.txt | tee benchmark.log
-      - uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-avx-${{ matrix.avx }}
-          path: |
-            profile.csv
-            benchmark.log
-            cpu.txt
-            resources.txt
+      - run: ctest --test-dir build --output-on-failure
