@@ -144,6 +144,10 @@ Numerical tests cover zero, impulse, deterministic random real and complex input
 
 ## Performance
 
+### Cloud benchmark — 21 December 2026
+
+On a shared AMD EPYC 9V74 Cloud VM (9 logical CPUs available, GCC 14.2, FFTW 3.3.10), all 4,320 measured configurations passed across C11, C++11 and C++20. The C++20 direct AVX2/FMA FIR was 20.7–23.3× faster than scalar at one thread on the measured workloads. The best median configuration reached 324.04 MSamples/s (32 taps, 4 threads). See the [benchmark report](benchmarks/cloud-2026-12-21.md) and [full configuration CSV](benchmarks/cloud-2026-12-21-results.csv) for protocol, scaling, and limitations.
+
 The benchmark produces 32,768 complex output samples per invocation. Timing uses the best of three runs after warmup; FFT planning is excluded and thread creation is included.
 
 ### C11 vs C++11 vs C++20 — measured implementation comparison
