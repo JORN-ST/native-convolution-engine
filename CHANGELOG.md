@@ -4,6 +4,15 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## 21 grudnia 2026
+
+### Runtime CPU Dispatch (main / C++20)
+
+- Dodano automatyczny wybór scalar/SSE2/AVX2-FMA/NEON z izolacją kompilacji AVX2 i kontrolą dostępności CPU/OS.
+- Dodano wymuszenie backendu przez `NCE_CPU_BACKEND` oraz raportowanie go w logu i CSV.
+- Rozszerzono testy numeryczne o dostępne kernele oraz dodano testy zakresów, końcówek i odrzucania nieobsługiwanych backendów.
+- Domyślna kompilacja x86-64 zawiera opcjonalny kernel AVX2; `NCE_AVX2=OFF` wyłącza jego budowanie.
+
 ## 10 grudnia 2026
 
 ### Wspólny rdzeń i gałąź `main`

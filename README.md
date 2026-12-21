@@ -27,7 +27,7 @@ These are potential integration scenarios, not validated end-to-end products. Re
 ```mermaid
 flowchart TD
     A["Complex IQ input + FIR coefficients"] --> B["Configuration sweep"]
-    B --> C["Direct FIR: SSE2 / AVX2-FMA / NEON"]
+    B --> C["Direct FIR: runtime scalar / SSE2 / AVX2-FMA / NEON"]
     B --> D["FFTW overlap-save"]
     B --> E["FFTW overlap-add"]
     C --> F["Double-precision reference comparison"]
@@ -40,6 +40,7 @@ flowchart TD
 | Component | Implementation |
 |---|---|
 | Direct FIR | Separate real and imaginary arrays, two SIMD vectors per register-blocked iteration |
+| CPU dispatch | Baseline dispatcher selects a supported direct FIR kernel at runtime |
 | FFT backend | Single-precision FFTW, precomputed filter spectrum and worker-local plans |
 | Overlap-save | Overlapping input blocks with invalid output prefix discarded |
 | Overlap-add | Worker-local partial output accumulation followed by reduction |
@@ -87,11 +88,31 @@ ctest --test-dir build -C Release --output-on-failure
 
 | CMake option | Purpose |
 |---|---|
-| BUILD_TESTING | Build CTest numerical and benchmark smoke tests (default ON) |
-| NCE_AVX2 | Enable AVX2 and FMA for benchmark and tests on compatible x86 CPUs |
+| BUILD_TESTING | Build CTest dispatch, numerical and benchmark smoke tests (default ON) |
+| NCE_AVX2 | Include isolated AVX2/FMA kernel on x86-64 (default ON); OFF excludes it |
 | NCE_NATIVE | Host-specific optimization of benchmark executable with supported GNU/Clang frontend |
 
-The benchmark accepts one argument: maximum thread count (1–64). It sweeps powers of two up to this limit. AVX2/FMA and native builds require compatible processors; runtime instruction-set dispatch is not implemented.
+The benchmark accepts one argument: maximum thread count (1–64). It sweeps powers of two up to this limit. The direct FIR selects a supported CPU backend automatically at runtime.
+
+### Runtime CPU dispatch
+
+- x86-64: AVX2 + FMA when CPU and OS register-state support are present; otherwise SSE2.
+- AArch64: NEON (Advanced SIMD, assumed as part of the application platform baseline).
+- Other targets: portable scalar C++ kernel.
+- The AVX2 kernel is compiled in an isolated translation unit with its own ISA flags. With default build flags, the baseline executable does not require AVX2.
+- The scalar kernel is written without explicit SIMD intrinsics; compilers may still auto-vectorize it using the target ABI baseline.
+- Set `NCE_CPU_BACKEND=auto|scalar|sse2|avx2|neon` to override selection. Unsupported or unknown forced backends fail with exit status 2; they are never executed.
+- `NCE_NATIVE=ON` or custom global ISA flags can create nonportable binaries; do not use them when distributing to older CPUs.
+
+For example, on Linux or macOS:
+
+```sh
+NCE_CPU_BACKEND=auto ./build/native_convolution 4
+NCE_CPU_BACKEND=scalar ./build/native_convolution 4
+NCE_CPU_BACKEND=sse2 ./build/native_convolution 4  # x86-64 only
+```
+
+On Windows PowerShell, use `$env:NCE_CPU_BACKEND = "auto"` before running the executable. The selected direct FIR backend appears in the startup log and the new `cpu_backend` column in `profile.csv`; FFTW chooses its own internal implementation. Automatic CPU selection prioritizes supported ISA, not a measured per-CPU speed ranking.
 
 ## Validation and continuous integration
 
@@ -107,7 +128,7 @@ The benchmark accepts one argument: maximum thread count (1–64). It sweeps pow
 | Clang-Tidy, Cppcheck, Valgrind analysis job | PASS |
 | SSE2 and AVX2 build benchmark jobs | PASS |
 
-Numerical tests cover zero, impulse, deterministic random real and complex inputs; 1, 32, 127 and 512 taps; 1, 2 and 4 threads; and FFT lengths 1024 and 2048. Each case checks direct FIR, overlap-save and overlap-add against a reference (240 comparisons). Passing tests establish correctness within this tested scope, not a proof of absence of defects.
+Numerical tests cover zero, impulse, deterministic random real and complex inputs; 1, 32, 127 and 512 taps; 1, 2 and 4 threads; and FFT lengths 1024 and 2048. Each case checks all available direct FIR backends, overlap-save and overlap-add against a reference. Separate dispatch range tests exercise unaligned starts, zero and short tails, boundary writes, automatic selection and rejection of unsupported backend requests. Passing tests establish correctness within this tested scope, not a proof of absence of defects.
 
 ## Performance
 
@@ -175,7 +196,7 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Public C++20 API and optional stable C ABI for C and embedded integration.
 - [ ] Variable signal, filter and block lengths, tail handling and input validation.
 - [ ] RAII-managed FFT plans and aligned reusable buffers, documented ownership and error handling.
-- [ ] Runtime CPU feature detection and safe scalar/SSE2/AVX2-FMA/NEON dispatch.
+- [x] Runtime CPU feature detection and scalar/SSE2/AVX2-FMA/NEON dispatch for the direct FIR (C++20 main branch).
 
 ### Phase 3 — Streaming and adaptive execution
 
@@ -206,7 +227,7 @@ A documented reusable CPU API, reproducible benchmark suite, numerical regressio
 
 ## Scope and limitations
 
-Version 2.0 remains a fixed-size experimental benchmark. It is not a production streaming API, has no runtime SIMD dispatch, and does not provide hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
+Version 2.0 remains a fixed-size experimental benchmark. It is not a production streaming API, now supports CPU dispatch for the direct FIR, but does not provide hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
 
 ## License
 
