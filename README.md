@@ -3,6 +3,10 @@ Pure C implementation of the complex IQ benchmark using FFTW single precision, P
 Build with CMake and run CTest using the default compiler flags for a portable executable.
 Historical Windows measurements in benchmarks/ are from the C++ version, not this port. GPL-3.0-only.
 
+## Latest update — 21 December 2026
+
+Runtime dispatch is implemented on this branch and the implementation commit passed [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909138775). See the [main project](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--21-december-2026) for the cross-branch status and [CHANGELOG.md](CHANGELOG.md) for the complete history.
+
 ## Runtime CPU dispatch
 
 The default build automatically selects AVX2+FMA on compatible x86-64 CPUs (including OS AVX register-state support), SSE2 on other x86-64 CPUs, NEON on AArch64 application targets, or scalar C on other architectures. The optional AVX2/FMA translation unit is built separately; the baseline dispatcher does not require AVX2. Scalar code may still be auto-vectorized using the target ABI baseline.
