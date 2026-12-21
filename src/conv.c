@@ -6,17 +6,8 @@
 #include <string.h>
 #include <time.h>
 #include <pthread.h>
-#if defined(__AVX2__) && defined(__FMA__)
-#include <immintrin.h>
-#elif defined(__aarch64__)
-#include <arm_neon.h>
-#elif defined(__SSE2__)
-#include <emmintrin.h>
-#endif
+#include "cpu_dispatch.h"
 enum { N = 32768 };
-typedef struct {
-    float r, i;
-} IQ;
 typedef struct {
     fftwf_complex *a;
     fftwf_plan f, b;
@@ -28,6 +19,7 @@ typedef struct {
     IQ *y, *H;
     int m, p, hop, nt, method;
     Worker *w;
+    NceKernel kernel;
 } Job;
 typedef struct {
     Job *j;
@@ -45,76 +37,10 @@ static double now(void) {
     return t.tv_sec + t.tv_nsec * 1e-9;
 }
 static void direct(Job *j, int id) {
-#if defined(__AVX2__) && defined(__FMA__)
-    enum { L = 8 };
-#elif defined(__aarch64__) || defined(__SSE2__)
-    enum { L = 4 };
-#else
-    enum { L = 1 };
-#endif
-    int groups = N / (2 * L);
-    for (int g = id * groups / j->nt; g < (id + 1) * groups / j->nt; g++) {
-        int n = g * 2 * L;
-#if defined(__AVX2__) && defined(__FMA__)
-        __m256 r0 = _mm256_setzero_ps(), r1 = r0, i0 = r0, i1 = r0;
-        for (int k = 0; k < j->m; k++) {
-            __m256 a = _mm256_set1_ps(j->h[k].r), b = _mm256_set1_ps(j->h[k].i);
-            __m256 x0 = _mm256_loadu_ps(j->xr + n + k), x1 = _mm256_loadu_ps(j->xr + n + k + L),
-                   z0 = _mm256_loadu_ps(j->xi + n + k), z1 = _mm256_loadu_ps(j->xi + n + k + L);
-            r0 = _mm256_fnmadd_ps(z0, b, _mm256_fmadd_ps(x0, a, r0));
-            r1 = _mm256_fnmadd_ps(z1, b, _mm256_fmadd_ps(x1, a, r1));
-            i0 = _mm256_fmadd_ps(z0, a, _mm256_fmadd_ps(x0, b, i0));
-            i1 = _mm256_fmadd_ps(z1, a, _mm256_fmadd_ps(x1, b, i1));
-        }
-        float r[2 * L], i[2 * L];
-        _mm256_storeu_ps(r, r0);
-        _mm256_storeu_ps(r + L, r1);
-        _mm256_storeu_ps(i, i0);
-        _mm256_storeu_ps(i + L, i1);
-#elif defined(__aarch64__)
-        float32x4_t r0 = vdupq_n_f32(0), r1 = r0, i0 = r0, i1 = r0;
-        for (int k = 0; k < j->m; k++) {
-            float32x4_t a = vdupq_n_f32(j->h[k].r), b = vdupq_n_f32(j->h[k].i),
-                        x0 = vld1q_f32(j->xr + n + k), x1 = vld1q_f32(j->xr + n + k + L),
-                        z0 = vld1q_f32(j->xi + n + k), z1 = vld1q_f32(j->xi + n + k + L);
-            r0 = vfmsq_f32(vfmaq_f32(r0, x0, a), z0, b);
-            r1 = vfmsq_f32(vfmaq_f32(r1, x1, a), z1, b);
-            i0 = vfmaq_f32(vfmaq_f32(i0, x0, b), z0, a);
-            i1 = vfmaq_f32(vfmaq_f32(i1, x1, b), z1, a);
-        }
-        float r[2 * L], i[2 * L];
-        vst1q_f32(r, r0);
-        vst1q_f32(r + L, r1);
-        vst1q_f32(i, i0);
-        vst1q_f32(i + L, i1);
-#elif defined(__SSE2__)
-        __m128 r0 = _mm_setzero_ps(), r1 = r0, i0 = r0, i1 = r0;
-        for (int k = 0; k < j->m; k++) {
-            __m128 a = _mm_set1_ps(j->h[k].r), b = _mm_set1_ps(j->h[k].i),
-                   x0 = _mm_loadu_ps(j->xr + n + k), x1 = _mm_loadu_ps(j->xr + n + k + L),
-                   z0 = _mm_loadu_ps(j->xi + n + k), z1 = _mm_loadu_ps(j->xi + n + k + L);
-            r0 = _mm_sub_ps(_mm_add_ps(r0, _mm_mul_ps(x0, a)), _mm_mul_ps(z0, b));
-            r1 = _mm_sub_ps(_mm_add_ps(r1, _mm_mul_ps(x1, a)), _mm_mul_ps(z1, b));
-            i0 = _mm_add_ps(_mm_add_ps(i0, _mm_mul_ps(x0, b)), _mm_mul_ps(z0, a));
-            i1 = _mm_add_ps(_mm_add_ps(i1, _mm_mul_ps(x1, b)), _mm_mul_ps(z1, a));
-        }
-        float r[2 * L], i[2 * L];
-        _mm_storeu_ps(r, r0);
-        _mm_storeu_ps(r + L, r1);
-        _mm_storeu_ps(i, i0);
-        _mm_storeu_ps(i + L, i1);
-#else
-        float r[2] = {0}, i[2] = {0};
-        for (int k = 0; k < j->m; k++)
-            for (int q = 0; q < 2; q++) {
-                float x = j->xr[n + k + q], z = j->xi[n + k + q];
-                r[q] += x * j->h[k].r - z * j->h[k].i;
-                i[q] += x * j->h[k].i + z * j->h[k].r;
-            }
-#endif
-        for (int q = 0; q < 2 * L; q++)
-            j->y[n + q] = (IQ){r[q], i[q]};
-    }
+    // Partition into complete 16-sample blocks; kernels handle any shorter tails.
+    const int groups = N / 16;
+    j->kernel(j->xr, j->xi, j->h, j->m, j->y,
+              id * groups / j->nt * 16, (id + 1) * groups / j->nt * 16);
 }
 static void fft_run(Job *j, int id) {
     Worker *w = &j->w[id];
@@ -250,10 +176,18 @@ int main(int argc, char **argv) {
         fprintf(stderr, "Usage: native_convolution THREADS (1-64)\n");
         return 2;
     }
+    NceBackend backend;
+    const char *requested = getenv("NCE_CPU_BACKEND");
+    if (!nce_select_backend(requested, &backend)) {
+        fprintf(stderr, "Unknown or unavailable CPU backend: %s\n", requested);
+        return 2;
+    }
+    NceKernel kernel = nce_kernel_for(backend);
+    printf("CPU backend: %s\n", nce_backend_name(backend));
     FILE *profile = fopen("profile.csv", "w");
     if (!profile)
         return 2;
-    fprintf(profile, "taps,method,fft,threads,MSamples\n");
+    fprintf(profile, "taps,method,fft,threads,MSamples,cpu_backend\n");
     int taps[] = {32, 128, 512, 2048}, sizes[] = {256, 512, 1024, 2048, 4096, 8192}, ok = 1;
     const char *names[] = {"SIMD", "OLS", "OLA"};
     for (int a = 0; a < 4; a++) {
@@ -275,7 +209,7 @@ int main(int argc, char **argv) {
             }
             ref[n] = (IQ){(float)r, (float)i};
         }
-        Job j = {.xr = xr, .xi = xi, .h = h, .y = y, .m = m};
+        Job j = {.xr = xr, .xi = xi, .h = h, .y = y, .m = m, .kernel = kernel};
         double best = 0;
         int bm = 0, bp = 0, bt = 0;
         for (int t = 1; t <= maxnt; t *= 2) {
@@ -308,7 +242,7 @@ int main(int argc, char **argv) {
                 }
         }
         printf("BEST M=%d method=%s FFT=%d threads=%d rate=%.4f\n", m, names[bm], bp, bt, best);
-        fprintf(profile, "%d,%s,%d,%d,%.4f\n", m, names[bm], bp, bt, best);
+        fprintf(profile, "%d,%s,%d,%d,%.4f,%s\n", m, names[bm], bp, bt, best, nce_backend_name(backend));
         free(xr);
         free(xi);
         free(h);

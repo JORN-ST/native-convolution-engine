@@ -4,6 +4,14 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## 21 grudnia 2026
+
+### Runtime CPU Dispatch (c11)
+
+- Przeniesiono dispatch z main z zachowaniem standardu ISO C11 i POSIX threads.
+- Wyizolowano kompilację AVX2/FMA oraz dodano runtime wybór scalar/SSE2/AVX2-FMA/NEON.
+- Dodano `NCE_CPU_BACKEND`, `NCE_AVX2`, raportowanie backendu i testy zakresów/końcówek oraz nieobsługiwanych żądań.
+
 ## 10 grudnia 2026
 
 ### Wspólny rdzeń i gałąź `main`
