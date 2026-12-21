@@ -8,6 +8,18 @@
 
 An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT algorithms, multithreading and empirical autotuning with numerical verification.
 
+## Latest update — 21 December 2026
+
+**Runtime CPU dispatch is now available in all three language variants.** A default build automatically selects a supported direct FIR backend (AVX2/FMA, SSE2, NEON or scalar), with optional manual selection and backend reporting. The implementation commits passed GitHub Actions:
+
+| Branch | Standard | Implementation | CI |
+|---|---|---|---|
+| [main](https://github.com/JORN-ST/native-convolution-engine/tree/main) | C++20 | [b0afd1c](https://github.com/JORN-ST/native-convolution-engine/commit/b0afd1ca842483c6aa37800e4a44490b83573552) | [Passed #19](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50908304685) |
+| [c11](https://github.com/JORN-ST/native-convolution-engine/tree/c11) | ISO C11 | [5b307ee](https://github.com/JORN-ST/native-convolution-engine/commit/5b307eeb50f8dcb440683063b1845abc699223ea) | [Passed #21](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909138775) |
+| [cpp11](https://github.com/JORN-ST/native-convolution-engine/tree/cpp11) | C++11 | [1d07d15](https://github.com/JORN-ST/native-convolution-engine/commit/1d07d150c03f94b4f5c1dca26490c4ae9b7bad9d) | [Passed #20](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909134104) |
+
+See [runtime CPU dispatch](#runtime-cpu-dispatch) and the [changelog](CHANGELOG.md) for details. Previously published throughput figures predate this change; no new speedup is claimed.
+
 ## Potential applications
 
 | Domain | Example application |
@@ -116,7 +128,7 @@ On Windows PowerShell, use `$env:NCE_CPU_BACKEND = "auto"` before running the ex
 
 ## Validation and continuous integration
 
-[CI run #2](https://github.com/JORN-ST/native-convolution-engine/actions/runs/48452992457) passed all 12 jobs on the tested revision.
+Historical baseline: [CI run #2](https://github.com/JORN-ST/native-convolution-engine/actions/runs/48452992457) passed all 12 jobs on the tested revision.
 
 | Coverage | Result |
 |---|---|
@@ -170,7 +182,7 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ## Roadmap — Native Convolution Engine 3.0
 
-**Updated: 10 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
+**Updated: 21 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
 
 ### Completed baseline (2.0)
 
@@ -196,7 +208,7 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Public C++20 API and optional stable C ABI for C and embedded integration.
 - [ ] Variable signal, filter and block lengths, tail handling and input validation.
 - [ ] RAII-managed FFT plans and aligned reusable buffers, documented ownership and error handling.
-- [x] Runtime CPU feature detection and scalar/SSE2/AVX2-FMA/NEON dispatch for the direct FIR (C++20 main branch).
+- [x] Runtime CPU feature detection and scalar/SSE2/AVX2-FMA/NEON dispatch for the direct FIR (C++20, C11 and C++11 branches).
 
 ### Phase 3 — Streaming and adaptive execution
 
