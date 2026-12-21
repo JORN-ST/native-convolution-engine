@@ -9,16 +9,9 @@
 #include <string>
 #include <limits>
 #include <fstream>
-#if defined(__ARM_NEON) || defined(__ARM_NEON__)
-#include <arm_neon.h>
-#else
-#include <immintrin.h>
-#endif
+#include "cpu_dispatch.hpp"
+#include <stdexcept>
 using namespace std;
-struct IQ {
-    float r, i;
-};
-static_assert(sizeof(IQ) == 8, "IQ must contain two floats");
 constexpr int N = 32768;
 using Clock = chrono::steady_clock;
 template <class F> void parallel(int n, int nt, F f) {
@@ -33,78 +26,12 @@ template <class F> void parallel(int n, int nt, F f) {
         a.join();
 }
 void direct(const vector<float> &xr, const vector<float> &xi, const vector<IQ> &h, vector<IQ> &y,
-            int nt) {
-    int m = h.size();
-#if defined(__AVX2__)
-    enum { L = 8 };
-#elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-    enum { L = 4 };
-#else
-    enum { L = 4 };
-#endif
-    parallel(N / (2 * L), nt, [&](int, int lo, int hi) {
-        for (int g = lo; g < hi; g++) {
-            int j = g * 2 * L;
-#if defined(__AVX2__)
-            __m256 r0 = _mm256_setzero_ps(), r1 = r0, i0 = r0, i1 = r0;
-            for (int k = 0; k < m; k++) {
-                auto ar = _mm256_set1_ps(h[k].r), ai = _mm256_set1_ps(h[k].i);
-                auto x0 = _mm256_loadu_ps(&xr[j + k]), x1 = _mm256_loadu_ps(&xr[j + k + L]),
-                     z0 = _mm256_loadu_ps(&xi[j + k]), z1 = _mm256_loadu_ps(&xi[j + k + L]);
-                r0 = _mm256_fmadd_ps(x0, ar, r0);
-                r0 = _mm256_fnmadd_ps(z0, ai, r0);
-                r1 = _mm256_fmadd_ps(x1, ar, r1);
-                r1 = _mm256_fnmadd_ps(z1, ai, r1);
-                i0 = _mm256_fmadd_ps(x0, ai, i0);
-                i0 = _mm256_fmadd_ps(z0, ar, i0);
-                i1 = _mm256_fmadd_ps(x1, ai, i1);
-                i1 = _mm256_fmadd_ps(z1, ar, i1);
-            }
-            alignas(32) float r[2 * L], i[2 * L];
-            _mm256_store_ps(r, r0);
-            _mm256_store_ps(r + L, r1);
-            _mm256_store_ps(i, i0);
-            _mm256_store_ps(i + L, i1);
-#elif defined(__ARM_NEON) || defined(__ARM_NEON__)
-            float32x4_t r0 = vdupq_n_f32(0), r1 = r0, i0 = r0, i1 = r0;
-            for (int k = 0; k < m; k++) {
-                auto ar = vdupq_n_f32(h[k].r), ai = vdupq_n_f32(h[k].i);
-                auto x0 = vld1q_f32(&xr[j + k]), x1 = vld1q_f32(&xr[j + k + L]),
-                     z0 = vld1q_f32(&xi[j + k]), z1 = vld1q_f32(&xi[j + k + L]);
-                r0 = vfmaq_f32(r0, x0, ar);
-                r0 = vfmsq_f32(r0, z0, ai);
-                r1 = vfmaq_f32(r1, x1, ar);
-                r1 = vfmsq_f32(r1, z1, ai);
-                i0 = vfmaq_f32(i0, x0, ai);
-                i0 = vfmaq_f32(i0, z0, ar);
-                i1 = vfmaq_f32(i1, x1, ai);
-                i1 = vfmaq_f32(i1, z1, ar);
-            }
-            float r[2 * L], i[2 * L];
-            vst1q_f32(r, r0);
-            vst1q_f32(r + L, r1);
-            vst1q_f32(i, i0);
-            vst1q_f32(i + L, i1);
-#else
-            __m128 r0 = _mm_setzero_ps(), r1 = r0, i0 = r0, i1 = r0;
-            for (int k = 0; k < m; k++) {
-                auto ar = _mm_set1_ps(h[k].r), ai = _mm_set1_ps(h[k].i);
-                auto x0 = _mm_loadu_ps(&xr[j + k]), x1 = _mm_loadu_ps(&xr[j + k + L]),
-                     z0 = _mm_loadu_ps(&xi[j + k]), z1 = _mm_loadu_ps(&xi[j + k + L]);
-                r0 = _mm_sub_ps(_mm_add_ps(r0, _mm_mul_ps(x0, ar)), _mm_mul_ps(z0, ai));
-                r1 = _mm_sub_ps(_mm_add_ps(r1, _mm_mul_ps(x1, ar)), _mm_mul_ps(z1, ai));
-                i0 = _mm_add_ps(_mm_add_ps(i0, _mm_mul_ps(x0, ai)), _mm_mul_ps(z0, ar));
-                i1 = _mm_add_ps(_mm_add_ps(i1, _mm_mul_ps(x1, ai)), _mm_mul_ps(z1, ar));
-            }
-            alignas(16) float r[2 * L], i[2 * L];
-            _mm_store_ps(r, r0);
-            _mm_store_ps(r + L, r1);
-            _mm_store_ps(i, i0);
-            _mm_store_ps(i + L, i1);
-#endif
-            for (int k = 0; k < 2 * L; k++)
-                y[j + k] = {r[k], i[k]};
-        }
+            int nt, nce::Backend backend) {
+    const auto kernel = nce::kernel_for(backend);
+    // Keep SIMD register blocks intact across workers; each kernel handles its tail.
+    parallel(N / 16, nt, [&](int, int lo, int hi) {
+        kernel(xr.data(), xi.data(), h.data(), static_cast<int>(h.size()), y.data(),
+               lo * 16, hi * 16);
     });
 }
 struct Worker {
@@ -240,10 +167,18 @@ int main(int argc, char **argv) {
         return 2;
     }
     int maxnt = atoi(argv[1]);
+    nce::Backend backend;
+    try {
+        backend = nce::select_backend(std::getenv("NCE_CPU_BACKEND"));
+    } catch (const std::invalid_argument &e) {
+        fprintf(stderr, "%s\n", e.what());
+        return 2;
+    }
+    printf("CPU backend: %s\n", nce::backend_name(backend));
     // Avoid importing the FFTW data symbol from Windows shared libraries.
     printf("FFTW single-precision N=%d\n", N);
     ofstream profile("profile.csv");
-    profile << "taps,method,fft,threads,MSamples\n";
+    profile << "taps,method,fft,threads,MSamples,cpu_backend\n";
     bool ok = true;
     for (int m : {32, 128, 512, 2048}) {
         vector<float> xr(N + m - 1), xi(N + m - 1);
@@ -276,7 +211,7 @@ int main(int argc, char **argv) {
             }
         };
         for (int t = 1; t <= maxnt; t *= 2) {
-            record(bench("SIMD", m, 0, t, [&] { direct(xr, xi, h, y, t); }, y, ref), "SIMD", 0, t);
+            record(bench("SIMD", m, 0, t, [&] { direct(xr, xi, h, y, t, backend); }, y, ref), "SIMD", 0, t);
             for (int p : {256, 512, 1024, 2048, 4096, 8192})
                 if (p >= 2 * m) {
                     FFTConv a(h, p, t);
@@ -285,7 +220,7 @@ int main(int argc, char **argv) {
                 }
         }
         printf("BEST M=%d method=%s FFT=%d threads=%d rate=%.4f\n", m, bm.c_str(), bp, bt, best);
-        profile << m << "," << bm << "," << bp << "," << bt << "," << best << "\n";
+        profile << m << "," << bm << "," << bp << "," << bt << "," << best << "," << nce::backend_name(backend) << "\n";
         profile.flush();
     }
     return !ok;

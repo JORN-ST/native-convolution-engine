@@ -36,9 +36,14 @@ int main() {
                 return true;
             };
             for (int nt : {1, 2, 4}) {
-                direct(xr, xi, h, y, nt);
-                if (!check("SIMD"))
-                    return 1;
+                for (auto backend : {nce::Backend::scalar, nce::Backend::sse2,
+                                     nce::Backend::avx2, nce::Backend::neon}) {
+                    if (!nce::supported(backend))
+                        continue;
+                    direct(xr, xi, h, y, nt, backend);
+                    if (!check(nce::backend_name(backend)))
+                        return 1;
+                }
                 for (int p : {1024, 2048}) {
                     FFTConv fft(h, p, nt);
                     fft.save(xr, xi, y);
