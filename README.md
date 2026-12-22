@@ -226,6 +226,21 @@ The emulator runs dispatch checks, the numerical test executable when present (C
 
 ## Performance
 
+### QEMU ARM and MIPS portability benchmark — 22 December 2026
+
+**4,680/4,680 numerical configurations and 44/44 functional checks passed** across the C11, C++11 and C++20 implementations. Four separate MIPS bare-metal arithmetic/endianness checks also passed.
+
+| QEMU target | Guest vCPUs | Numerical checks | Best median throughput (MSamples/s, 32 taps) |
+| --- | ---: | ---: | ---: |
+| ARMv7 Cortex-A15 | 4 | 1,080/1,080 | 3.39 |
+| ARMv8 Cortex-A53 | 4 | 1,440/1,440 | 3.77 |
+| MIPS32 little-endian 24Kf | 1 | 1,080/1,080 | 0.37 |
+| MIPS64 little-endian MIPS64R2-generic | 1 | 1,080/1,080 | 0.37 |
+
+[**Full PDF report (Polish)**](docs/benchmarks/NCE-QEMU-ARM-MIPS-raport.pdf) · [**Raw measurement archive (CSV, logs, methodology)**](docs/benchmarks/NCE-QEMU-ARM-MIPS-surowe-dane.zip)
+
+The QEMU 11.2.0 TCG test ran on a single Intel Core i7-8565U Windows host. MIPS required the one-vCPU fallback; its 1/2/4 application-thread results do not represent four-core scaling. Big-endian MIPS received bare-metal smoke checks only. These are emulation measurements, not physical target throughput. The report names the tested source revisions; the later Rust port was not included.
+
 ### Android NDK benchmark — 22 December 2026
 
 All 360 numerical checks passed on Android 14 x86-64 emulators. Direct SSE2 FIR won at 32 taps and FFT convolution won at all three longer filter lengths. Separate runners limit comparisons between implementations. See the [benchmark report](benchmarks/android-ndk-2026-12-22.md) and [full CSV](benchmarks/android-ndk-2026-12-22.csv).
