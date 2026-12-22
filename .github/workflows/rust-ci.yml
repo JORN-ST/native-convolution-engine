@@ -1,0 +1,107 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [rust]
+  pull_request:
+    branches: [rust]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Cargo and FFTW (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.0 --profile minimal --component rustfmt,clippy
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
+      - if: runner.os == 'macOS'
+        run: |
+          brew install fftw
+          echo "FFTW3F_LIB_DIR=$(brew --prefix fftw)/lib" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          vcpkg install fftw3:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $root = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed\x64-windows'
+          $lib = Join-Path $root 'lib'
+          $bin = Join-Path $root 'bin'
+          "FFTW3F_LIB_DIR=$lib" >> $env:GITHUB_ENV
+          $bin >> $env:GITHUB_PATH
+      - run: cargo +1.85.0 fmt --all -- --check
+      - run: cargo +1.85.0 clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo +1.85.0 test --locked --release
+      - run: cargo +1.85.0 build --locked --release
+      - name: Verify the benchmark and profile
+        shell: bash
+        run: |
+          set -o pipefail
+          NCE_AFFINITY=off ./target/release/native_convolution 2 | tr -d '\r' | tee smoke.log
+          test "$(grep -c ' PASS$' smoke.log)" -eq 80
+          grep -Fx 'taps,method,fft,threads,MSamples,cpu_backend' profile.csv
+          test "$(wc -l < profile.csv)" -eq 5
+      - name: Verify the ARM64 backend
+        if: runner.arch == 'ARM64'
+        shell: bash
+        run: grep -Fx 'CPU backend: neon' smoke.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-smoke-${{ matrix.os }}
+          path: |
+            smoke.log
+            profile.csv
+
+  cpu-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.0 --profile minimal
+      - run: sudo apt-get update && sudo apt-get install -y libfftw3-dev qemu-user
+      - run: cargo +1.85.0 build --locked --release
+      - name: Verify native AVX2/FMA
+        run: |
+          set -o pipefail
+          NCE_AFFINITY=off ./target/release/native_convolution 1 | tee avx2.log
+          grep -Fx 'CPU backend: avx2' avx2.log
+      - name: Verify the same binary on legacy x86-64
+        run: |
+          set -o pipefail
+          for cpu in qemu64 Nehalem; do
+            NCE_AFFINITY=off qemu-x86_64 -cpu "$cpu" ./target/release/native_convolution 1 | tee "$cpu.log"
+            grep -Fx 'CPU backend: sse2' "$cpu.log"
+            status=0
+            NCE_CPU_BACKEND=avx2 qemu-x86_64 -cpu "$cpu" ./target/release/native_convolution 1 || status=$?
+            test "$status" -eq 2
+          done
+      - name: Check a build without AVX2
+        run: |
+          set -o pipefail
+          cargo +1.85.0 test --locked --release --no-default-features --target-dir target/baseline
+          cargo +1.85.0 build --locked --release --no-default-features --target-dir target/baseline
+          NCE_AFFINITY=off ./target/baseline/release/native_convolution 1 | tee baseline.log
+          grep -Fx 'CPU backend: sse2' baseline.log
+          status=0
+          NCE_CPU_BACKEND=avx2 ./target/baseline/release/native_convolution 1 || status=$?
+          test "$status" -eq 2
+      - name: Check scalar selection and invalid overrides
+        run: |
+          set -o pipefail
+          NCE_CPU_BACKEND=scalar ./target/release/native_convolution 1 | tee scalar.log
+          grep -Fx 'CPU backend: scalar' scalar.log
+          status=0
+          NCE_CPU_BACKEND=invalid ./target/release/native_convolution 1 || status=$?
+          test "$status" -eq 2

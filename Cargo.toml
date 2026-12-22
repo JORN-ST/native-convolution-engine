@@ -1,0 +1,15 @@
+[package]
+name = "native-convolution-engine"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "GPL-3.0-only"
+description = "Complex IQ FIR and FFTW convolution benchmark"
+
+[features]
+default = ["avx2"]
+avx2 = []
+
+[[bin]]
+name = "native_convolution"
+path = "src/main.rs"

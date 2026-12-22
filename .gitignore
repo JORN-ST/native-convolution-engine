@@ -1,7 +1,2 @@
-build/
-cmake-build-*/
-*.exe
-*.obj
-*.o
-profile.csv
-!benchmarks/**/profile.csv
+/target/
+/profile.csv
