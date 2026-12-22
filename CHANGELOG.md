@@ -11,6 +11,12 @@ zapisami zmian projektu.
 - Każdy wątek ponownie wykorzystuje swój bufor i plany FFTW dla danego rozmiaru. Overlap-add równolegle sumuje tylko wspólne fragmenty sąsiednich zakresów.
 - Test `numerical_pool_reuse` sprawdza ciągłość pracy wątków, zmianę liczby zadań, ponowne użycie planów i zgodność wyników na granicach bloków.
 
+### Wyniki CI po zmianie obsługi wątków
+
+- Na gałęziach `main` ([`d37ba1e`](https://github.com/JORN-ST/native-convolution-engine/commit/d37ba1e01e99084c0bc83fc53bb9928cb321fc8c)), `cpp11` ([`e3eb3e6`](https://github.com/JORN-ST/native-convolution-engine/commit/e3eb3e6096dd7d45099f8e8a678c436ca16526e1)) i `c11` ([`a6b0b6b`](https://github.com/JORN-ST/native-convolution-engine/commit/a6b0b6ba5d4d7a881f99981faf630ef644606324)) pomyślnie zakończyło się 12 z 15 uruchomień GitHub Actions. W 13 konfiguracjach Linuksa i Windowsa CTest uruchomił testy łącznie 62 razy. Wszystkie zakończyły się powodzeniem, w tym `numerical_pool_reuse` w każdej konfiguracji.
+- GitHub oznaczył [CI #61](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087186091), [CI #59](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174567) i [CI #60](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087179157) jako nieudane. We wszystkich trzech przypadkach GitHub anulował zadanie macOS przed przydzieleniem maszyny. Wersje dla macOS pozostają niezweryfikowane.
+- Wszystkie 72 grupy pomiarów jednowątkowych przeszły kontrolę regresji wydajności. [Raport CI](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md#persistent-workers-and-fft-workspaces) zawiera wyniki dla każdej platformy i [dane CSV](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-performance-2026-12-22.csv) z odnośnikami do pomiarów.
+
 ## 22 grudnia 2026 — Rozszerzenie CI
 
 ### Added — wszystkie implementacje
@@ -30,7 +36,7 @@ zapisami zmian projektu.
 
 - W gałęzi `c11` zmieniono runner z macOS 15 na macOS 26 ARM64 ([6ffb9dd](https://github.com/JORN-ST/native-convolution-engine/commit/6ffb9dd2817b132e3d3ca61e8e66bc278925875d)). Wcześniejsze próby nie uzyskały runnera; [CI #55](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231734) zakończyło się pomyślnie (4/4 zadań, macOS CTest 3/3).
 - Opublikowano [raport Android NDK](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) (360 poprawnych konfiguracji na emulatorach x86-64) i [raport cloud](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md). Nie są to pomiary wydajności na fizycznym telefonie ani nowe pomiary macOS.
-- Zweryfikowany stan workflow na konkretnych commitach (nie na przyszłych zmianach dokumentacji):
+- Poniższe wyniki dotyczą wcześniejszych commitów, sprzed wprowadzenia stałej puli wątków.
 
 | Branch | Validated commit | CI | Performance Regression | CPU Compatibility | CodeQL | Android NDK CI |
 |---|---|---|---|---|---|---|
@@ -43,7 +49,7 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
 ### Scope and validation
 
 - Zmiany dotyczą konfiguracji CI i dokumentacji; nie zmieniają algorytmów silnika ani jego API.
-- Potwierdzono komplet pięciu workflow na trzech wskazanych rewizjach; wyniki i linki poniżej. Stan późniejszych commitów: [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions).
+- Wyniki dla późniejszych commitów można sprawdzić w [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions).
 - ARM64 i ARMv7 w Android CI mają kontrolę cross-kompilacji, nie testy wykonawcze na fizycznych urządzeniach. Bezpośredni FIR dla ARMv7 używa kodu scalar; osobnego kernela NEON ARMv7 jeszcze nie ma. Artefakty Androida to pliki ELF, nie APK.
 - Współdzielony runner może wprowadzać szum pomiarowy; próg regresji wymaga kalibracji na stałym sprzęcie. Brak nowych deklaracji wzrostu wydajności lub potwierdzenia bezpieczeństwa.
 

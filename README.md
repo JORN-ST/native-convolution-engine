@@ -1,6 +1,6 @@
 # Native Convolution Engine 2.0
 
-[![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
+[![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
 [![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
 [![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
@@ -33,17 +33,17 @@ Count successful thread creations only. The reported method timings include disp
 
 ### CI coverage
 
-Four additional CI workflows are configured in all three language variants: **Performance Regression**, **CPU Compatibility**, **CodeQL** and **Android NDK CI**. See [extended CI](#extended-ci--22-december-2026) for the benchmark protocol, CPU matrix, Android build targets and limitations.
+**Persistent workers · 22 December 2026.** The 13 Linux and Windows builds passed all 62 CTest executions, including `numerical_pool_reuse` in every build. GitHub marked the three platform workflows as failed. Each macOS job was cancelled before it received a runner, leaving macOS unverified for the commits below.
 
-**Verified CI snapshot — 22 December 2026.** All five workflows passed on the following revisions. Links refer to completed runs, not a future commit or a live badge.
+| Branch | Commit | Platform CI | CTest on Linux and Windows | macOS |
+| --- | --- | --- | --- | --- |
+| `main` | [`d37ba1e`](https://github.com/JORN-ST/native-convolution-engine/commit/d37ba1e01e99084c0bc83fc53bb9928cb321fc8c) | [#61 · failed](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087186091) | 25/25 | [Cancelled](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087186091/job/157850839355) |
+| `cpp11` | [`e3eb3e6`](https://github.com/JORN-ST/native-convolution-engine/commit/e3eb3e6096dd7d45099f8e8a678c436ca16526e1) | [#59 · failed](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174567) | 25/25 | [Cancelled](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174567/job/157747344693) |
+| `c11` | [`a6b0b6b`](https://github.com/JORN-ST/native-convolution-engine/commit/a6b0b6ba5d4d7a881f99981faf630ef644606324) | [#60 · failed](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087179157) | 12/12 (Linux only) | [Cancelled](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087179157/job/157747358449) |
 
-| Branch | Validated commit | CI | Performance Regression | CPU Compatibility | CodeQL | Android NDK CI |
-|---|---|---|---|---|---|---|
-| `main` | [`5f18812`](https://github.com/JORN-ST/native-convolution-engine/commit/5f188120f1e63b2b259f94f557a2835fa8193251) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194193) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194073) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194203) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194171) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194143) |
-| `c11` | [`6ffb9dd`](https://github.com/JORN-ST/native-convolution-engine/commit/6ffb9dd2817b132e3d3ca61e8e66bc278925875d) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231734) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231742) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231794) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231900) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231807) |
-| `cpp11` | [`dddc7c9`](https://github.com/JORN-ST/native-convolution-engine/commit/dddc7c9eaecc69f8c6b4a61aac6872c2698d7926) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264312) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264317) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264280) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264387) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264277) |
+Performance Regression, CPU Compatibility, CodeQL and Android NDK CI passed on all three branches. In total, **12 of 15 workflows passed**. The [CI report](benchmarks/ci-validation-2026-12-22.md) links to the runs and preserves the earlier results. The [72 single-thread comparisons](benchmarks/ci-performance-2026-12-22.csv) cover the automatic and scalar backends. See [extended CI](#extended-ci--22-december-2026) for the test protocol and [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions) for current results.
 
-The C11 macOS 26 ARM64 / Clang job passed configuration, compilation and all three CTest cases. Earlier macOS 15 runs did not obtain a runner. See the [CI validation report](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md), [Android NDK benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) and [cloud benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md).
+Earlier measurements cover [Android emulation](benchmarks/android-ndk-2026-12-22.md) and [Linux cloud runners](benchmarks/cloud-2026-12-21.md). Both predate the worker pool.
 
 ### Runtime CPU dispatch — 21 December 2026
 
@@ -137,7 +137,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 | CMake option | Purpose |
 |---|---|
-| BUILD_TESTING | Build CTest dispatch, numerical and benchmark smoke tests (default ON) |
+| BUILD_TESTING | Build CTest cases for worker reuse, dispatch, numerical accuracy, benchmark smoke and invalid backend selection (default ON) |
 | NCE_AVX2 | Include isolated AVX2/FMA kernel on x86-64 (default ON); OFF excludes it |
 | NCE_NATIVE | Host-specific optimization of benchmark executable with supported GNU/Clang frontend |
 
@@ -281,7 +281,7 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Report median, dispersion, throughput, latency, thread scaling and numerical error; publish machine-readable CSV and reproduction scripts.
 - [ ] Profile direct FIR, FFT execution, memory transfers, overlap-add reduction and thread startup separately.
 - [ ] Extend comparisons to GCC/Clang, Windows and additional CPU architectures; distinguish fixed-hardware tests from hosted CI.
-- [x] Add same-runner performance regression CI with paired repetitions and a conservative repeatability gate (workflow configured; validation pending at this update).
+- [x] Compare performance on the same runner with five paired repetitions. See the [single-thread results](benchmarks/ci-validation-2026-12-22.md#single-thread-performance).
 - [ ] Calibrate the regression threshold and establish fixed-hardware baselines, including dispersion and CPU/load monitoring.
 
 ### Phase 2 — Reusable native library
@@ -313,7 +313,7 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Expand randomized and boundary-case tests, including non-aligned tails and streaming boundaries.
 - [ ] Add coverage, formatting checks, sanitizers across supported targets and Doxygen API documentation.
 - [ ] Compare against appropriate external DSP libraries under matched conditions.
-- [x] Add CPU compatibility, CodeQL and Android NDK workflows to all three variants (workflow configurations committed; see live results).
+- [x] Run CPU Compatibility, CodeQL and Android NDK CI on all three variants. See the [workflow results](benchmarks/ci-validation-2026-12-22.md).
 - [ ] Validate Android ARM builds on physical devices and package validated binaries and libraries for Linux, Windows, macOS and Android.
 - [ ] Publish versioned releases and examples for SDR, audio and embedded integration.
 
