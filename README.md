@@ -27,18 +27,17 @@ Count successful thread creations only. The reported method timings include disp
 
 ### CI coverage
 
-Four additional workflows are configured: Performance Regression, CPU Compatibility, CodeQL and Android NDK CI. See the [cross-branch overview](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) and [extended CI](#extended-ci--22-december-2026).
-
+[![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml?query=branch%3Acpp11)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
 [![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
 [![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
 [![Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml)
 
-### Verified CI and benchmark reports — 22 December 2026
+**Persistent workers · [`e3eb3e6`](https://github.com/JORN-ST/native-convolution-engine/commit/e3eb3e6096dd7d45099f8e8a678c436ca16526e1).** All three Linux builds and both Windows builds passed their five CTest cases (25/25 executions). Each build passed `numerical_pool_reuse`. GitHub marked [CI #59](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174567) as failed. The [macos-15](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174567/job/157747344693) job was cancelled before a runner was assigned, leaving macOS unverified for this commit.
 
-On [`dddc7c9`](https://github.com/JORN-ST/native-convolution-engine/commit/dddc7c9eaecc69f8c6b4a61aac6872c2698d7926), all five workflows passed: [CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264312), [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264317), [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264280), [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264387), [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264277).
+All four additional workflows passed on this revision. See [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174494), [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174444), [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174774) and [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51087174504) for the individual runs.
 
-See the [cross-branch CI report](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md), [Android emulator benchmark (360 checks)](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) and [cloud benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md). Android ARM builds are not physical-phone benchmark results.
+The [cross-branch CI report](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md) includes the earlier revisions and [single-thread performance comparisons](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-performance-2026-12-22.csv). See [extended CI](#extended-ci--22-december-2026) for the test protocol. The [Android emulator benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) and [cloud benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md) predate the worker pool.
 
 ### Runtime CPU dispatch — 21 December 2026
 
