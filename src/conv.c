@@ -1,3 +1,6 @@
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #define _POSIX_C_SOURCE 200809L
 #include <fftw3.h>
 #include <math.h>
@@ -5,26 +8,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <pthread.h>
+#include "worker_pool.h"
+#include "fft_workspace.h"
 #include "cpu_dispatch.h"
 enum { N = 32768 };
 typedef struct {
-    fftwf_complex *a;
-    fftwf_plan f, b;
-    IQ *acc;
-} Worker;
-typedef struct {
     const float *xr, *xi;
     const IQ *h;
-    IQ *y, *H;
-    int m, p, hop, nt, method;
-    Worker *w;
+    IQ *y;
+    int m, nt, method, active;
+    NcePool *pool;
+    NceFft fft;
     NceKernel kernel;
 } Job;
-typedef struct {
-    Job *j;
-    int id;
-} Task;
 static void *alloc(size_t n, size_t s) {
     void *p = calloc(n, s);
     if (!p)
@@ -42,105 +38,29 @@ static void direct(Job *j, int id) {
     j->kernel(j->xr, j->xi, j->h, j->m, j->y,
               id * groups / j->nt * 16, (id + 1) * groups / j->nt * 16);
 }
-static void fft_run(Job *j, int id) {
-    Worker *w = &j->w[id];
-    int len = N + j->m - 1, blocks = ((j->method == 1 ? N : len) + j->hop - 1) / j->hop;
-    if (j->method == 2)
-        memset(w->acc, 0, N * sizeof(IQ));
-    for (int b = id * blocks / j->nt; b < (id + 1) * blocks / j->nt; b++) {
-        int pos = b * j->hop, limit = j->method == 1 ? j->p : j->hop;
-        memset(w->a, 0, j->p * sizeof(*w->a));
-        for (int k = 0; k < limit && pos + k < len; k++) {
-            w->a[k][0] = j->xr[pos + k];
-            w->a[k][1] = j->xi[pos + k];
-        }
-        fftwf_execute(w->f);
-        for (int k = 0; k < j->p; k++) {
-            float r = w->a[k][0], i = w->a[k][1];
-            w->a[k][0] = r * j->H[k].r - i * j->H[k].i;
-            w->a[k][1] = r * j->H[k].i + i * j->H[k].r;
-        }
-        fftwf_execute(w->b);
-        if (j->method == 1) {
-            for (int k = 0; k < j->hop && pos + k < N; k++)
-                j->y[pos + k] = (IQ){w->a[k + j->m - 1][0] / j->p, w->a[k + j->m - 1][1] / j->p};
-        } else
-            for (int k = 0; k < j->p; k++) {
-                int q = pos + k - j->m + 1;
-                if (q >= 0 && q < N) {
-                    w->acc[q].r += w->a[k][0] / j->p;
-                    w->acc[q].i += w->a[k][1] / j->p;
-                }
-            }
-    }
-}
-static void *run(void *arg) {
-    Task *t = arg;
-    if (t->j->method == 0)
-        direct(t->j, t->id);
+static void run(void *context, int id) {
+    Job *j = context;
+    if (j->method == 0)
+        direct(j, id);
     else
-        fft_run(t->j, t->id);
-    return NULL;
+        nce_fft_lane(&j->fft, j->xr, j->xi, j->y, j->method == 2, id, j->active);
 }
+
+static void reduce(void *context, int id) {
+    Job *j = context;
+    nce_fft_reduce(&j->fft, j->y, id, j->active);
+}
+
 static void execute(Job *j) {
-    pthread_t threads[64];
-    Task tasks[64];
-    for (int t = 0; t < j->nt; t++) {
-        tasks[t] = (Task){j, t};
-        if (j->nt == 1)
-            run(&tasks[t]);
-        else if (pthread_create(&threads[t], NULL, run, &tasks[t]))
-            abort();
+    j->active = j->nt;
+    if (j->method != 0) {
+        int blocks = nce_fft_blocks(&j->fft, j->method == 2);
+        if (blocks < j->active)
+            j->active = blocks;
     }
-    if (j->nt > 1)
-        for (int t = 0; t < j->nt; t++)
-            pthread_join(threads[t], NULL);
-    if (j->method == 2)
-        for (int n = 0; n < N; n++) {
-            IQ z = {0, 0};
-            for (int t = 0; t < j->nt; t++) {
-                z.r += j->w[t].acc[n].r;
-                z.i += j->w[t].acc[n].i;
-            }
-            j->y[n] = z;
-        }
-}
-static void setup(Job *j, int p) {
-    j->p = p;
-    j->hop = p - j->m + 1;
-    j->H = alloc(p, sizeof(IQ));
-    j->w = alloc(j->nt, sizeof(Worker));
-    for (int t = 0; t < j->nt; t++) {
-        Worker *w = &j->w[t];
-        w->a = fftwf_alloc_complex(p);
-        if (!w->a)
-            abort();
-        w->f = fftwf_plan_dft_1d(p, w->a, w->a, FFTW_FORWARD, FFTW_ESTIMATE);
-        w->b = fftwf_plan_dft_1d(p, w->a, w->a, FFTW_BACKWARD, FFTW_ESTIMATE);
-        if (!w->f || !w->b)
-            abort();
-        w->acc = alloc(N, sizeof(IQ));
-    }
-    Worker *w = &j->w[0];
-    memset(w->a, 0, p * sizeof(*w->a));
-    for (int k = 0; k < j->m; k++) {
-        w->a[k][0] = j->h[j->m - 1 - k].r;
-        w->a[k][1] = j->h[j->m - 1 - k].i;
-    }
-    fftwf_execute(w->f);
-    for (int k = 0; k < p; k++)
-        j->H[k] = (IQ){w->a[k][0], w->a[k][1]};
-}
-static void teardown(Job *j) {
-    for (int t = 0; t < j->nt; t++) {
-        Worker *w = &j->w[t];
-        fftwf_destroy_plan(w->f);
-        fftwf_destroy_plan(w->b);
-        fftwf_free(w->a);
-        free(w->acc);
-    }
-    free(j->w);
-    free(j->H);
+    nce_pool_run(j->pool, j->active, run, j);
+    if (j->method == 2 && j->active > 1 && j->m > 1)
+        nce_pool_run(j->pool, j->active, reduce, j);
 }
 static double bench(Job *j, const IQ *ref) {
     static const char *names[] = {"SIMD", "OLS", "OLA"};
@@ -165,7 +85,7 @@ static double bench(Job *j, const IQ *ref) {
     }
     double rate = N / best / 1e6;
     printf("M=%d method=%s FFT=%d threads=%d ms=%.4f MSamples=%.4f err=%.8g %s\n", j->m,
-           names[j->method], j->method ? j->p : 0, j->nt, best * 1000, rate, err,
+           names[j->method], j->method ? j->fft.p : 0, j->nt, best * 1000, rate, err,
            err < .0002 ? "PASS" : "FAIL");
     return err < .0002 ? rate : -1;
 }
@@ -188,6 +108,13 @@ int main(int argc, char **argv) {
     if (!profile)
         return 2;
     fprintf(profile, "taps,method,fft,threads,MSamples,cpu_backend\n");
+    NcePool pool;
+    if (!nce_pool_init(&pool, nce_sweep_width((int)maxnt))) {
+        fputs("Unable to create worker pool\n", stderr);
+        fclose(profile);
+        return 1;
+    }
+    NceFftWorkspace workspace = {0};
     int taps[] = {32, 128, 512, 2048}, sizes[] = {256, 512, 1024, 2048, 4096, 8192}, ok = 1;
     const char *names[] = {"SIMD", "OLS", "OLA"};
     for (int a = 0; a < 4; a++) {
@@ -209,7 +136,8 @@ int main(int argc, char **argv) {
             }
             ref[n] = (IQ){(float)r, (float)i};
         }
-        Job j = {.xr = xr, .xi = xi, .h = h, .y = y, .m = m, .kernel = kernel};
+        Job j = {.xr = xr, .xi = xi, .h = h, .y = y, .m = m, .pool = &pool,
+                 .kernel = kernel};
         double best = 0;
         int bm = 0, bp = 0, bt = 0;
         for (int t = 1; t <= maxnt; t *= 2) {
@@ -226,7 +154,7 @@ int main(int argc, char **argv) {
             }
             for (int q = 0; q < 6; q++)
                 if (sizes[q] >= 2 * m) {
-                    setup(&j, sizes[q]);
+                    nce_fft_prepare(&j.fft, &workspace, h, N, m, sizes[q], t);
                     for (j.method = 1; j.method <= 2; j.method++) {
                         v = bench(&j, ref);
                         if (v < 0)
@@ -234,11 +162,10 @@ int main(int argc, char **argv) {
                         if (v > best) {
                             best = v;
                             bm = j.method;
-                            bp = j.p;
+                            bp = j.fft.p;
                             bt = t;
                         }
                     }
-                    teardown(&j);
                 }
         }
         printf("BEST M=%d method=%s FFT=%d threads=%d rate=%.4f\n", m, names[bm], bp, bt, best);
@@ -249,6 +176,8 @@ int main(int argc, char **argv) {
         free(y);
         free(ref);
     }
+    nce_pool_destroy(&pool);
+    nce_fft_destroy(&workspace);
     fclose(profile);
     return !ok;
 }
