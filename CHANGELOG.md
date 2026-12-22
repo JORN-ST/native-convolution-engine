@@ -4,6 +4,28 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## 22 grudnia 2026 — Rozszerzenie CI
+
+### Added — wszystkie implementacje
+
+- [Performance Regression CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml): porównanie bazowego i aktualnego commita na tym samym runnerze, pięć naprzemiennych par pomiarów z przypisaniem do jednego logicznego CPU, osobno dla backendów auto i scalar. Bramka regresji wykrywa spadek mediany ilorazów przepustowości grupy (liczba tapów, metoda) o ponad 25% w co najmniej czterech z pięciu powtórzeń. Raporty CSV, podsumowania i logi jako artefakty.
+- [CPU Compatibility CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml): QEMU (qemu64 i Nehalem), testy SSE2 jako fallback tego samego pliku binarnego z opcjonalnym AVX2, natywne AVX2/FMA, kompilacja z wyłączonym AVX2 oraz natywne ARM64 NEON. Kontrola odrzucania nieobsługiwanych backendów.
+- [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml): ręczna kompilacja C/C++ przez CMake i analiza z rozszerzonym zestawem zapytań bezpieczeństwa. Skanowanie push/PR, uruchomienia ręczne i cotygodniowe skanowanie gałęzi domyślnej.
+- [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml): cross-kompilacja Clang/NDK r27c dla arm64-v8a, armeabi-v7a i x86_64 (min. API 24), statyczne FFTW 3.3.10 ze zweryfikowaną sumą SHA-256 źródeł, sprawdzenie nagłówków ELF. Testy wykonawcze dispatch, poprawności numerycznej i benchmark smoke na emulatorze Android 14 x86-64 oraz artefakty z binariami i logami.
+
+| Gałąź | CPU Compatibility | Performance Regression | CodeQL | Android NDK CI |
+|---|---|---|---|---|
+| `main` | [f5deb7a](https://github.com/JORN-ST/native-convolution-engine/commit/f5deb7a5a377ba3cb4a9794214ea60271b73acb6) | [f12f4b5](https://github.com/JORN-ST/native-convolution-engine/commit/f12f4b596c6ac4d5741279e5fbf85510a7053350) | [09c77f4](https://github.com/JORN-ST/native-convolution-engine/commit/09c77f45bd3c6911dabef3cec65183af3b42c6c5) | [b18a4ee](https://github.com/JORN-ST/native-convolution-engine/commit/b18a4ee9459a1cb6fc2254a46811b109927a1395) |
+| `c11` | [2542d22](https://github.com/JORN-ST/native-convolution-engine/commit/2542d22ae1af24a2779711b2881d2918fefa0d29) | [9235fd9](https://github.com/JORN-ST/native-convolution-engine/commit/9235fd903bfc82ad2aea09805d6f0c379bd0d42b) | [546a308](https://github.com/JORN-ST/native-convolution-engine/commit/546a3082f3a5af6a8bb5b1ecc54e9a74950ef281) | [395ff32](https://github.com/JORN-ST/native-convolution-engine/commit/395ff3237b46fbed612ebe7f89597dd425c926c6) |
+| `cpp11` | [232a12b](https://github.com/JORN-ST/native-convolution-engine/commit/232a12bb342dea7fc4586b9baf457d8803f7a68a) | [af6bae9](https://github.com/JORN-ST/native-convolution-engine/commit/af6bae9af5376ba1c773870dcf443039d189d1f4) | [763be36](https://github.com/JORN-ST/native-convolution-engine/commit/763be36a9219cac878017a8a15338c821c149fd4) | [6585729](https://github.com/JORN-ST/native-convolution-engine/commit/6585729e2a6cf98f10f5626a133394e53f7cdaeb) |
+
+### Scope and validation
+
+- Zmiany dotyczą konfiguracji CI i dokumentacji; nie zmieniają algorytmów silnika ani jego API.
+- W momencie aktualizacji pierwsze uruchomienia na commitach z Android NDK CI były zakolejkowane lub w toku. Aktualny stan: [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions); nie potwierdzono jeszcze przejścia całej rozszerzonej macierzy.
+- ARM64 i ARMv7 w Android CI mają kontrolę cross-kompilacji, nie testy wykonawcze na fizycznych urządzeniach. Bezpośredni FIR dla ARMv7 używa kodu scalar; osobnego kernela NEON ARMv7 jeszcze nie ma. Artefakty Androida to pliki ELF, nie APK.
+- Współdzielony runner może wprowadzać szum pomiarowy; próg regresji wymaga kalibracji na stałym sprzęcie. Brak nowych deklaracji wzrostu wydajności lub potwierdzenia bezpieczeństwa.
+
 ## 21 grudnia 2026 — Runtime CPU Dispatch
 
 ### Added — wszystkie implementacje
