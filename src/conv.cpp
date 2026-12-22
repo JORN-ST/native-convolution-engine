@@ -5,136 +5,56 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
-#include <thread>
+#include "worker_pool.hpp"
+#include "fft_workspace.h"
 #include <string>
-#include <limits>
 #include <fstream>
 #include "cpu_dispatch.hpp"
 #include <stdexcept>
 using namespace std;
 constexpr int N = 32768;
 using Clock = chrono::steady_clock;
-template <class F> void parallel(int n, int nt, F f) {
-    if (nt == 1) {
-        f(0, 0, n);
-        return;
-    }
-    vector<thread> w;
-    for (int t = 0; t < nt; t++)
-        w.emplace_back([&, t] { f(t, t * n / nt, (t + 1) * n / nt); });
-    for (auto &a : w)
-        a.join();
-}
-void direct(const vector<float> &xr, const vector<float> &xi, const vector<IQ> &h, vector<IQ> &y,
-            int nt, nce::Backend backend) {
+void direct(nce::WorkerPool &pool, const vector<float> &xr, const vector<float> &xi,
+            const vector<IQ> &h, vector<IQ> &y, int nt, nce::Backend backend) {
     const auto kernel = nce::kernel_for(backend);
-    // Keep SIMD register blocks intact across workers; each kernel handles its tail.
-    parallel(N / 16, nt, [&](int, int lo, int hi) {
+    pool.run(nt, [&](int id) {
+        const int groups = N / 16;
         kernel(xr.data(), xi.data(), h.data(), static_cast<int>(h.size()), y.data(),
-               lo * 16, hi * 16);
+               id * groups / nt * 16, (id + 1) * groups / nt * 16);
     });
 }
-struct Worker {
-    fftwf_complex *a;
-    fftwf_plan f, b;
-    int p;
-    Worker(int p) : p(p) {
-        a = fftwf_alloc_complex(p);
-        if (!a)
-            abort();
-        f = fftwf_plan_dft_1d(p, a, a, FFTW_FORWARD, FFTW_ESTIMATE);
-        b = fftwf_plan_dft_1d(p, a, a, FFTW_BACKWARD, FFTW_ESTIMATE);
-        if (!f || !b)
-            abort();
-    }
-    ~Worker() {
-        fftwf_destroy_plan(f);
-        fftwf_destroy_plan(b);
-        fftwf_free(a);
-    }
-    void clear() {
-        for (int i = 0; i < p; i++)
-            a[i][0] = a[i][1] = 0;
-    }
-    void transform(const vector<IQ> &H) {
-        fftwf_execute(f);
-        for (int i = 0; i < p; i++) {
-            float r = a[i][0], z = a[i][1];
-            a[i][0] = r * H[i].r - z * H[i].i;
-            a[i][1] = r * H[i].i + z * H[i].r;
-        }
-        fftwf_execute(b);
-    }
+
+struct Workspace {
+    NceFftWorkspace fft{};
+    Workspace() = default;
+    Workspace(const Workspace &) = delete;
+    Workspace &operator=(const Workspace &) = delete;
+    ~Workspace() { nce_fft_destroy(&fft); }
 };
+
+// Only one prepared filter is live per workspace. The pool is synchronous.
 struct FFTConv {
-    int p, m, hop, nt;
-    vector<IQ> H;
-    vector<Worker *> w;
-    vector<vector<IQ>> accum;
-    FFTConv(const vector<IQ> &h, int p, int nt)
-        : p(p), m(h.size()), hop(p - m + 1), nt(nt), H(p), accum(nt, vector<IQ>(N)) {
-        for (int i = 0; i < nt; i++)
-            w.push_back(new Worker(p));
-        auto a = w[0];
-        a->clear();
-        for (int k = 0; k < m; k++) {
-            a->a[k][0] = h[m - 1 - k].r;
-            a->a[k][1] = h[m - 1 - k].i;
-        }
-        fftwf_execute(a->f);
-        for (int k = 0; k < p; k++)
-            H[k] = {a->a[k][0], a->a[k][1]};
+    nce::WorkerPool &pool;
+    NceFft fft;
+    int nt;
+
+    FFTConv(nce::WorkerPool &workers, Workspace &ws, const vector<IQ> &h, int p, int threads)
+        : pool(workers), nt(threads) {
+        nce_fft_prepare(&fft, &ws.fft, h.data(), N, static_cast<int>(h.size()), p, nt);
     }
-    ~FFTConv() {
-        for (auto a : w)
-            delete a;
+    void run(const vector<float> &xr, const vector<float> &xi, vector<IQ> &y, bool add) {
+        const int active = min(nt, nce_fft_blocks(&fft, add));
+        pool.run(active, [&](int id) {
+            nce_fft_lane(&fft, xr.data(), xi.data(), y.data(), add, id, active);
+        });
+        if (add && active > 1 && fft.m > 1)
+            pool.run(active, [&](int id) { nce_fft_reduce(&fft, y.data(), id, active); });
     }
     void save(const vector<float> &xr, const vector<float> &xi, vector<IQ> &y) {
-        parallel((N + hop - 1) / hop, nt, [&](int t, int lo, int hi) {
-            auto a = w[t];
-            for (int block = lo; block < hi; block++) {
-                int pos = block * hop;
-                a->clear();
-                for (int j = 0; j < p && pos + j < (int)xr.size(); j++) {
-                    a->a[j][0] = xr[pos + j];
-                    a->a[j][1] = xi[pos + j];
-                }
-                a->transform(H);
-                for (int j = 0; j < hop && pos + j < N; j++)
-                    y[pos + j] = {a->a[j + m - 1][0] / p, a->a[j + m - 1][1] / p};
-            }
-        });
+        run(xr, xi, y, false);
     }
     void add(const vector<float> &xr, const vector<float> &xi, vector<IQ> &y) {
-        parallel((xr.size() + hop - 1) / hop, nt, [&](int t, int lo, int hi) {
-            auto a = w[t];
-            auto &z = accum[t];
-            fill(z.begin(), z.end(), IQ{});
-            for (int block = lo; block < hi; block++) {
-                int pos = block * hop;
-                a->clear();
-                for (int j = 0; j < hop && pos + j < (int)xr.size(); j++) {
-                    a->a[j][0] = xr[pos + j];
-                    a->a[j][1] = xi[pos + j];
-                }
-                a->transform(H);
-                for (int j = 0; j < p; j++) {
-                    int k = pos + j - m + 1;
-                    if (k >= 0 && k < N) {
-                        z[k].r += a->a[j][0] / p;
-                        z[k].i += a->a[j][1] / p;
-                    }
-                }
-            }
-        });
-        for (int j = 0; j < N; j++) {
-            IQ z{};
-            for (int t = 0; t < nt; t++) {
-                z.r += accum[t][j].r;
-                z.i += accum[t][j].i;
-            }
-            y[j] = z;
-        }
+        run(xr, xi, y, true);
     }
 };
 template <class F>
@@ -179,6 +99,8 @@ int main(int argc, char **argv) {
     printf("FFTW single-precision N=%d\n", N);
     ofstream profile("profile.csv");
     profile << "taps,method,fft,threads,MSamples,cpu_backend\n";
+    nce::WorkerPool pool(nce_sweep_width(maxnt));
+    Workspace workspace;
     bool ok = true;
     for (int m : {32, 128, 512, 2048}) {
         vector<float> xr(N + m - 1), xi(N + m - 1);
@@ -211,10 +133,11 @@ int main(int argc, char **argv) {
             }
         };
         for (int t = 1; t <= maxnt; t *= 2) {
-            record(bench("SIMD", m, 0, t, [&] { direct(xr, xi, h, y, t, backend); }, y, ref), "SIMD", 0, t);
+            record(bench("SIMD", m, 0, t, [&] { direct(pool, xr, xi, h, y, t, backend); },
+                         y, ref), "SIMD", 0, t);
             for (int p : {256, 512, 1024, 2048, 4096, 8192})
                 if (p >= 2 * m) {
-                    FFTConv a(h, p, t);
+                    FFTConv a(pool, workspace, h, p, t);
                     record(bench("OLS", m, p, t, [&] { a.save(xr, xi, y); }, y, ref), "OLS", p, t);
                     record(bench("OLA", m, p, t, [&] { a.add(xr, xi, y); }, y, ref), "OLA", p, t);
                 }
