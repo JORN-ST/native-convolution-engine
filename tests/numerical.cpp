@@ -42,7 +42,7 @@ int main() {
                                      nce::Backend::avx2, nce::Backend::neon}) {
                     if (!nce::supported(backend))
                         continue;
-                    direct(pool, xr, xi, h, y, nt, backend);
+                    direct(pool, xr, xi, h, y, nt, nce::kernel_for(backend));
                     if (!check(nce::backend_name(backend)))
                         return 1;
                 }

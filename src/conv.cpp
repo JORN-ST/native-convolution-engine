@@ -15,8 +15,7 @@ using namespace std;
 constexpr int N = 32768;
 using Clock = chrono::steady_clock;
 void direct(nce::WorkerPool &pool, const vector<float> &xr, const vector<float> &xi,
-            const vector<IQ> &h, vector<IQ> &y, int nt, nce::Backend backend) {
-    const auto kernel = nce::kernel_for(backend);
+            const vector<IQ> &h, vector<IQ> &y, int nt, nce::Kernel kernel) {
     pool.run(nt, [&](int id) {
         const int groups = N / 16;
         kernel(xr.data(), xi.data(), h.data(), static_cast<int>(h.size()), y.data(),
@@ -88,8 +87,10 @@ int main(int argc, char **argv) {
     }
     int maxnt = atoi(argv[1]);
     nce::Backend backend;
+    nce::Kernel kernel;
     try {
         backend = nce::select_backend(std::getenv("NCE_CPU_BACKEND"));
+        kernel = nce::kernel_for(backend);
     } catch (const std::invalid_argument &e) {
         fprintf(stderr, "%s\n", e.what());
         return 2;
@@ -133,7 +134,7 @@ int main(int argc, char **argv) {
             }
         };
         for (int t = 1; t <= maxnt; t *= 2) {
-            record(bench("SIMD", m, 0, t, [&] { direct(pool, xr, xi, h, y, t, backend); },
+            record(bench("SIMD", m, 0, t, [&] { direct(pool, xr, xi, h, y, t, kernel); },
                          y, ref), "SIMD", 0, t);
             for (int p : {256, 512, 1024, 2048, 4096, 8192})
                 if (p >= 2 * m) {
