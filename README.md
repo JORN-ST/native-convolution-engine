@@ -15,6 +15,12 @@ Four additional workflows are configured: Performance Regression, CPU Compatibil
 [![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
 [![Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml)
 
+### Verified CI and benchmark reports — 22 December 2026
+
+On [`dddc7c9`](https://github.com/JORN-ST/native-convolution-engine/commit/dddc7c9eaecc69f8c6b4a61aac6872c2698d7926), all five workflows passed: [CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264312), [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264317), [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264280), [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264387), [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264277).
+
+See the [cross-branch CI report](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md), [Android emulator benchmark (360 checks)](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) and [cloud benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md). Android ARM builds are not physical-phone benchmark results.
+
 ### Runtime CPU dispatch — 21 December 2026
 
 Runtime dispatch is implemented on this branch and the implementation commit passed [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909134104). See the [main project](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) for the cross-branch status and [CHANGELOG.md](CHANGELOG.md) for the complete history.
