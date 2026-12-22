@@ -12,6 +12,15 @@
 
 An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT algorithms, multithreading and empirical autotuning with numerical verification.
 
+## Implementations
+
+| Branch | Language | Build |
+| --- | --- | --- |
+| [`main`](https://github.com/JORN-ST/native-convolution-engine/tree/main) | C++20 | CMake |
+| [`c11`](https://github.com/JORN-ST/native-convolution-engine/tree/c11) | C11 | CMake |
+| [`cpp11`](https://github.com/JORN-ST/native-convolution-engine/tree/cpp11) | C++11 | CMake |
+| [`rust`](https://github.com/JORN-ST/native-convolution-engine/tree/rust) | Rust 1.85+ | Cargo and FFTW |
+
 ## Latest update — 22 December 2026
 
 ### Persistent workers and FFT workspaces

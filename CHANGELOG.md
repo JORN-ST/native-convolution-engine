@@ -4,6 +4,12 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## 22 grudnia 2026 — Port Rust
+
+- Dodano gałąź [`rust`](https://github.com/JORN-ST/native-convolution-engine/tree/rust) z portem silnika C++20. Cargo buduje bibliotekę i benchmark `native_convolution` z zachowanym formatem `profile.csv`.
+- Port obejmuje scalar, SSE2, AVX2/FMA i NEON, overlap-save, overlap-add, stałą pulę wątków oraz ponowne użycie wyrównanych buforów i planów FFTW.
+- Dodano testy zgodności z referencją FP64, test ponownego użycia wątków oraz workflow Rust CI z macierzą platform i kontrolą fallbacku SSE2 pod QEMU.
+
 ## 22 grudnia 2026 — Stała pula wątków i bufory FFT
 
 - W implementacjach C11, C++11 i C++20 wątek główny wykonuje część obliczeń. Dla limitu 4 program tworzy trzy wątki pomocnicze na cały przebieg. Nieużywane wątki czekają na zmiennych warunkowych.
