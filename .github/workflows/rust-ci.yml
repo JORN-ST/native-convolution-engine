@@ -56,7 +56,8 @@ jobs:
       - name: Verify the ARM64 backend
         if: runner.arch == 'ARM64'
         shell: bash
-        run: grep -Fx 'CPU backend: neon' smoke.log
+        run: |
+          grep -Fx 'CPU backend: neon' smoke.log
       - uses: actions/upload-artifact@v4
         with:
           name: rust-smoke-${{ matrix.os }}
