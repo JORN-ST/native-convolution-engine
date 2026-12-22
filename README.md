@@ -196,6 +196,10 @@ The emulator runs dispatch checks, the numerical test executable when present (C
 
 ## Performance
 
+### Android NDK benchmark — 22 December 2026
+
+All 360 numerical checks passed on Android 14 x86-64 emulators. Direct SSE2 FIR won at 32 taps and FFT convolution won at all three longer filter lengths. Separate runners limit comparisons between implementations. See the [benchmark report](benchmarks/android-ndk-2026-12-22.md) and [full CSV](benchmarks/android-ndk-2026-12-22.csv).
+
 ### Cloud benchmark — 21 December 2026
 
 On a shared AMD EPYC 9V74 Cloud VM (9 logical CPUs available, GCC 14.2, FFTW 3.3.10), all 4,320 measured configurations passed across C11, C++11 and C++20. The C++20 direct AVX2/FMA FIR was 20.7–23.3× faster than scalar at one thread on the measured workloads. The best median configuration reached 324.04 MSamples/s (32 taps, 4 threads). See the [benchmark report](benchmarks/cloud-2026-12-21.md) and [full configuration CSV](benchmarks/cloud-2026-12-21-results.csv) for protocol, scaling, and limitations.
