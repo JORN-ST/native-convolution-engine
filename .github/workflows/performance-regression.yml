@@ -1,0 +1,137 @@
+name: Performance Regression
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [auto, scalar]
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BACKEND: ${{ matrix.backend }}
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
+      - name: Build baseline and candidate with identical options
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA=$(git rev-parse HEAD^)
+          fi
+          git cat-file -e "$BASE_SHA^{commit}"
+          mkdir -p results
+          git rev-parse "$BASE_SHA" > results/base-sha.txt
+          git rev-parse HEAD > results/head-sha.txt
+          lscpu > results/cpu.txt
+          gcc --version > results/compiler.txt
+          git worktree add --detach "$RUNNER_TEMP/nce-base" "$BASE_SHA"
+          cmake -S "$RUNNER_TEMP/nce-base" -B "$RUNNER_TEMP/nce-base-build" -DCMAKE_BUILD_TYPE=Release -DNCE_NATIVE=OFF -DNCE_AVX2=ON
+          cmake --build "$RUNNER_TEMP/nce-base-build" --parallel 2
+          cmake -S . -B "$RUNNER_TEMP/nce-head-build" -DCMAKE_BUILD_TYPE=Release -DNCE_NATIVE=OFF -DNCE_AVX2=ON
+          cmake --build "$RUNNER_TEMP/nce-head-build" --parallel 2
+      - name: Benchmark and compare repeated measurements
+        run: |
+          python3 - <<'PY'
+          import csv
+          import math
+          import os
+          import pathlib
+          import re
+          import statistics as stats
+          import subprocess
+          import sys
+
+          root = pathlib.Path("results").resolve()
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          backend = os.environ["BACKEND"]
+          env = dict(os.environ, NCE_CPU_BACKEND=backend)
+          # Both binaries run on the same permitted logical CPU, one worker.
+          os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+          number = r"[0-9.eE+\-]+"
+          pattern = re.compile(
+              rf"^M=(\d+) method=(\w+) FFT=(\d+) threads=(\d+) "
+              rf"ms={number} MSamples=({number}) err={number} (PASS|FAIL)$"
+          )
+          runs = {"base": [], "head": []}
+          selected = set()
+          for rep in range(5):
+              for variant in (("base", "head") if rep % 2 == 0 else ("head", "base")):
+                  directory = root / f"{variant}-{rep}"
+                  directory.mkdir()
+                  binary = temp / f"nce-{variant}-build/native_convolution"
+                  result = subprocess.run([str(binary), "1"], cwd=directory, env=env,
+                                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                          text=True, timeout=600)
+                  (directory / "benchmark.log").write_text(result.stdout)
+                  result.check_returncode()
+                  match = re.search(r"^CPU backend: (\w+)$", result.stdout, re.M)
+                  if not match:
+                      raise RuntimeError("Missing selected backend")
+                  selected.add(match.group(1))
+                  values = {}
+                  for line in result.stdout.splitlines():
+                      if not line.startswith("M="):
+                          continue
+                      m = pattern.fullmatch(line)
+                      if not m:
+                          raise RuntimeError(f"Unrecognized benchmark line: {line}")
+                      taps, method, fft, threads, rate, status = m.groups()
+                      key = (int(taps), method, int(fft), int(threads))
+                      rate = float(rate)
+                      if key in values or status != "PASS" or not math.isfinite(rate) or rate <= 0:
+                          raise RuntimeError(f"Invalid result: {line}")
+                      values[key] = rate
+                  if not values:
+                      raise RuntimeError("No benchmark measurements")
+                  runs[variant].append(values)
+          if len(selected) != 1 or (backend == "scalar" and selected != {"scalar"}):
+              raise RuntimeError(f"Inconsistent backend selection: {selected}")
+          keys = set(runs["base"][0])
+          if any(set(run) != keys for variants in runs.values() for run in variants):
+              raise RuntimeError("Benchmark configuration sets differ; comparison is invalid")
+          groups = {}
+          with (root / "comparison.csv").open("w", newline="") as out:
+              writer = csv.writer(out)
+              writer.writerow(["taps", "method", "fft", "threads", "base_median_MSps",
+                               "head_median_MSps", "change_percent"])
+              for key in sorted(keys):
+                  base = stats.median(r[key] for r in runs["base"])
+                  head = stats.median(r[key] for r in runs["head"])
+                  writer.writerow([*key, base, head, 100 * (head / base - 1)])
+                  groups.setdefault(key[:2], []).append(key)
+          # Require a 25% slowdown in the group's median paired throughput ratio
+          # in at least four of five repetitions to reduce shared-runner noise.
+          lines = ["| Taps | Method | Median change | Slow repeats | Status |",
+                   "|---:|---|---:|---:|---|"]
+          failed = False
+          for (taps, method), group in sorted(groups.items()):
+              ratios = [stats.median(runs["head"][i][k] / runs["base"][i][k]
+                                     for k in group) for i in range(5)]
+              change = 100 * (stats.median(ratios) - 1)
+              slow = sum(r < 0.75 for r in ratios)
+              bad = slow >= 4
+              failed |= bad
+              lines.append(f"| {taps} | {method} | {change:+.1f}% | {slow}/5 | "
+                           f"{'FAIL' if bad else 'PASS'} |")
+          summary = f"### Performance comparison ({backend}: {next(iter(selected))})\n\n"
+          summary += "\n".join(lines) + "\n\n"
+          summary += "Five paired runs; one pinned CPU; failure on >25% slowdown in at least 4/5 repeats per group. Shared runners may still be noisy.\n"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(summary)
+          sys.exit(int(failed))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-${{ matrix.backend }}
+          path: results/
