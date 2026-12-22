@@ -1,6 +1,10 @@
 # Native Convolution Engine 2.0
 
 [![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
+[![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
+[![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
+[![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
+[![Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](CMakeLists.txt)
 
@@ -8,7 +12,19 @@
 
 An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT algorithms, multithreading and empirical autotuning with numerical verification.
 
-## Latest update — 21 December 2026
+## Latest update — 22 December 2026
+
+Four additional CI workflows are configured in all three language variants: **Performance Regression**, **CPU Compatibility**, **CodeQL** and **Android NDK CI**. See [extended CI](#extended-ci--22-december-2026) for the benchmark protocol, CPU matrix, Android build targets and limitations.
+
+The following links point to the workflow runs on the Android CI introduction commits; live status is shown on GitHub Actions. At the documentation check, these new runs were queued or in progress and no all-pass result had been established.
+
+| Branch | Performance | CPU compatibility | CodeQL | Android |
+|---|---|---|---|---|
+| `main` | [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051154952) | [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051155082) | [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051155061) | [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051155299) |
+| `c11` | [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051146981) | [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051147112) | [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051146909) | [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051147143) |
+| `cpp11` | [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051150322) | [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051150410) | [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051150161) | [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51051150223) |
+
+### Runtime CPU dispatch — 21 December 2026
 
 **Runtime CPU dispatch is now available in all three language variants.** A default build automatically selects a supported direct FIR backend (AVX2/FMA, SSE2, NEON or scalar), with optional manual selection and backend reporting. The implementation commits passed GitHub Actions:
 
@@ -142,6 +158,42 @@ Historical baseline: [CI run #2](https://github.com/JORN-ST/native-convolution-e
 
 Numerical tests cover zero, impulse, deterministic random real and complex inputs; 1, 32, 127 and 512 taps; 1, 2 and 4 threads; and FFT lengths 1024 and 2048. Each case checks all available direct FIR backends, overlap-save and overlap-add against a reference. Separate dispatch range tests exercise unaligned starts, zero and short tails, boundary writes, automatic selection and rejection of unsupported backend requests. Passing tests establish correctness within this tested scope, not a proof of absence of defects.
 
+### Extended CI — 22 December 2026
+
+All three language variants include the following GitHub Actions workflows in addition to their existing platform build and test matrix. The workflow badges and Actions pages report live status; adding a workflow does not itself establish a passing result.
+
+| Workflow | Automated checks |
+|---|---|
+| [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml) | Same-runner baseline versus candidate benchmark, automatic and forced scalar CPU backends, CSV reports and regression check |
+| [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml) | QEMU legacy x86-64 CPU models (qemu64 and Nehalem), native AVX2/FMA and AVX2-disabled x86-64 builds, native ARM64 NEON |
+| [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml) | Manual C/C++ CMake build with CodeQL security-extended queries; push and pull request scans, manual runs and weekly default-branch scan |
+| [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml) | Android NDK cross-builds for ARM64, ARMv7 and x86-64; execution of native tests on an x86-64 Android 14 emulator |
+
+#### Performance regression methodology
+
+- Build the reference and candidate on the same Linux runner with Release mode, optional AVX2 enabled and host-specific optimization disabled. For a pull request, the reference is its base commit; for a push, it is the previous branch tip; manual runs use the candidate's parent commit.
+- Pin execution to one available logical CPU, use one benchmark worker and alternate the baseline/candidate order across five paired repetitions. Auto and scalar backends run in separate matrix jobs.
+- Parse each successful numerical configuration (tap count, method, FFT length and thread count). Require matching configurations and a consistent selected backend. Preserve raw logs, CPU/compiler metadata, commit SHAs and per-configuration median throughput in artifacts.
+- Group results by tap count and algorithm. The job fails if the median paired throughput ratio for a group is below 0.75 in at least four of five repetitions (a repeatable slowdown greater than 25%). The Actions summary reports group changes and slow repetitions.
+
+Hosted runners may still exhibit noise, and group medians can hide isolated configuration regressions. Use the individual CSV rows and repeat on fixed hardware before attributing changes to the code. This is not a cross-runner or cross-language speed ranking.
+
+#### CPU compatibility and security analysis
+
+The legacy QEMU jobs check SSE2 fallback and the rejection of a forced AVX2 request (exit status 2) using the same AVX2-capable binary. Native x86-64 jobs require AVX2/FMA, exercise supported dispatch paths and check the AVX2-disabled build. Native ARM64 jobs check NEON and scalar execution, and reject AVX2 requests. CodeQL analyses the compiled project using its standard and extended security queries; its findings do not constitute a security certification.
+
+#### Android NDK builds and testing
+
+The Android workflow uses NDK r27c (27.2.12479018), Clang and CMake/Ninja with API 24 as the minimum platform. It cross-compiles FFTW 3.3.10 in single precision as a static library from a SHA-256-verified source archive.
+
+| Android ABI | Direct FIR backend | Validation in Android CI |
+|---|---|---|
+| arm64-v8a | NEON, scalar | Cross-build and ELF machine check |
+| armeabi-v7a | Scalar (no dedicated ARMv7 NEON kernel) | Cross-build and ELF machine check |
+| x86_64 | SSE2, optional AVX2/FMA, scalar | Cross-build, ELF machine check, and runtime checks on an API 34 emulator |
+
+The emulator runs dispatch checks, the numerical test executable when present (C++ variants), benchmark smoke tests with automatic and scalar selection, and invalid/unsupported backend checks. Successful jobs upload ABI-specific Android ELF executables and ELF headers; x86-64 additionally uploads test logs and benchmark CSV files. These are command-line executables, not APKs. Physical ARM Android execution is not yet part of CI; cross-building does not prove runtime correctness or performance on an Android phone. The C11 variant uses its dispatch and self-verifying benchmark tests rather than the separate C++ numerical test binary.
+
 ## Performance
 
 ### Cloud benchmark — 21 December 2026
@@ -186,7 +238,7 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ## Roadmap — Native Convolution Engine 3.0
 
-**Updated: 21 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
+**Updated: 22 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
 
 ### Completed baseline (2.0)
 
@@ -204,7 +256,8 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Report median, dispersion, throughput, latency, thread scaling and numerical error; publish machine-readable CSV and reproduction scripts.
 - [ ] Profile direct FIR, FFT execution, memory transfers, overlap-add reduction and thread startup separately.
 - [ ] Extend comparisons to GCC/Clang, Windows and additional CPU architectures; distinguish fixed-hardware tests from hosted CI.
-- [ ] Establish numerical and performance regression baselines; avoid hard performance gates on variable hosted runners.
+- [x] Add same-runner performance regression CI with paired repetitions and a conservative repeatability gate (workflow configured; validation pending at this update).
+- [ ] Calibrate the regression threshold and establish fixed-hardware baselines, including dispersion and CPU/load monitoring.
 
 ### Phase 2 — Reusable native library
 
@@ -234,7 +287,8 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Expand randomized and boundary-case tests, including non-aligned tails and streaming boundaries.
 - [ ] Add coverage, formatting checks, sanitizers across supported targets and Doxygen API documentation.
 - [ ] Compare against appropriate external DSP libraries under matched conditions.
-- [ ] Package validated binaries and libraries for Linux, Windows and macOS.
+- [x] Add CPU compatibility, CodeQL and Android NDK workflows to all three variants (workflow configurations committed; see live results).
+- [ ] Validate Android ARM builds on physical devices and package validated binaries and libraries for Linux, Windows, macOS and Android.
 - [ ] Publish versioned releases and examples for SDR, audio and embedded integration.
 
 ### 3.0 release criteria
