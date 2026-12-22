@@ -12,6 +12,12 @@ Four additional workflows are configured: Performance Regression, CPU Compatibil
 [![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
 [![Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml)
 
+### Verified CI and benchmark reports — 22 December 2026
+
+On [`6ffb9dd`](https://github.com/JORN-ST/native-convolution-engine/commit/6ffb9dd2817b132e3d3ca61e8e66bc278925875d), all five workflows passed: [CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231734), [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231742), [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231794), [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231900), [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231807). The macOS 26 ARM64 / Clang build passed all three CTest cases. Earlier macOS 15 attempts did not obtain a runner.
+
+See the [cross-branch CI report](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md), [Android emulator benchmark (360 checks)](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) and [cloud benchmark](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md). Android ARM builds are not physical-phone benchmark results.
+
 ### Runtime CPU dispatch — 21 December 2026
 
 Runtime dispatch is implemented on this branch and the implementation commit passed [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909138775). See the [main project](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) for the cross-branch status and [CHANGELOG.md](CHANGELOG.md) for the complete history.

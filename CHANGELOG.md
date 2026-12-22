@@ -19,10 +19,24 @@ zapisami zmian projektu.
 | `c11` | [2542d22](https://github.com/JORN-ST/native-convolution-engine/commit/2542d22ae1af24a2779711b2881d2918fefa0d29) | [9235fd9](https://github.com/JORN-ST/native-convolution-engine/commit/9235fd903bfc82ad2aea09805d6f0c379bd0d42b) | [546a308](https://github.com/JORN-ST/native-convolution-engine/commit/546a3082f3a5af6a8bb5b1ecc54e9a74950ef281) | [395ff32](https://github.com/JORN-ST/native-convolution-engine/commit/395ff3237b46fbed612ebe7f89597dd425c926c6) |
 | `cpp11` | [232a12b](https://github.com/JORN-ST/native-convolution-engine/commit/232a12bb342dea7fc4586b9baf457d8803f7a68a) | [af6bae9](https://github.com/JORN-ST/native-convolution-engine/commit/af6bae9af5376ba1c773870dcf443039d189d1f4) | [763be36](https://github.com/JORN-ST/native-convolution-engine/commit/763be36a9219cac878017a8a15338c821c149fd4) | [6585729](https://github.com/JORN-ST/native-convolution-engine/commit/6585729e2a6cf98f10f5626a133394e53f7cdaeb) |
 
+### Fixed and verified
+
+- W gałęzi `c11` zmieniono runner z macOS 15 na macOS 26 ARM64 ([6ffb9dd](https://github.com/JORN-ST/native-convolution-engine/commit/6ffb9dd2817b132e3d3ca61e8e66bc278925875d)). Wcześniejsze próby nie uzyskały runnera; [CI #55](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231734) zakończyło się pomyślnie (4/4 zadań, macOS CTest 3/3).
+- Opublikowano [raport Android NDK](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/android-ndk-2026-12-22.md) (360 poprawnych konfiguracji na emulatorach x86-64) i [raport cloud](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/cloud-2026-12-21.md). Nie są to pomiary wydajności na fizycznym telefonie ani nowe pomiary macOS.
+- Zweryfikowany stan workflow na konkretnych commitach (nie na przyszłych zmianach dokumentacji):
+
+| Branch | Validated commit | CI | Performance Regression | CPU Compatibility | CodeQL | Android NDK CI |
+|---|---|---|---|---|---|---|
+| `main` | [`5f18812`](https://github.com/JORN-ST/native-convolution-engine/commit/5f188120f1e63b2b259f94f557a2835fa8193251) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194193) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194073) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194203) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194171) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51059194143) |
+| `c11` | [`6ffb9dd`](https://github.com/JORN-ST/native-convolution-engine/commit/6ffb9dd2817b132e3d3ca61e8e66bc278925875d) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231734) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231742) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231794) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231900) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51069231807) |
+| `cpp11` | [`dddc7c9`](https://github.com/JORN-ST/native-convolution-engine/commit/dddc7c9eaecc69f8c6b4a61aac6872c2698d7926) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264312) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264317) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264280) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264387) | [PASS](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51052264277) |
+
+Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engine/blob/main/benchmarks/ci-validation-2026-12-22.md).
+
 ### Scope and validation
 
 - Zmiany dotyczą konfiguracji CI i dokumentacji; nie zmieniają algorytmów silnika ani jego API.
-- W momencie aktualizacji pierwsze uruchomienia na commitach z Android NDK CI były zakolejkowane lub w toku. Aktualny stan: [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions); nie potwierdzono jeszcze przejścia całej rozszerzonej macierzy.
+- Potwierdzono komplet pięciu workflow na trzech wskazanych rewizjach; wyniki i linki poniżej. Stan późniejszych commitów: [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions).
 - ARM64 i ARMv7 w Android CI mają kontrolę cross-kompilacji, nie testy wykonawcze na fizycznych urządzeniach. Bezpośredni FIR dla ARMv7 używa kodu scalar; osobnego kernela NEON ARMv7 jeszcze nie ma. Artefakty Androida to pliki ELF, nie APK.
 - Współdzielony runner może wprowadzać szum pomiarowy; próg regresji wymaga kalibracji na stałym sprzęcie. Brak nowych deklaracji wzrostu wydajności lub potwierdzenia bezpieczeństwa.
 
