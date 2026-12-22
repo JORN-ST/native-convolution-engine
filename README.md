@@ -8,6 +8,25 @@ GPL-3.0-only. Tests on this branch are independent of main.
 
 ## Latest update — 22 December 2026
 
+### Persistent workers and FFT workspaces
+
+The calling thread takes part in each operation. The benchmark starts the other workers once, before the sweep, and joins them at shutdown. A limit of 4 uses the caller and 3 helpers for every filter, FFT size and repetition. A limit of 1 starts no helpers. For intermediate limits the pool uses the largest power of two within the limit. Inactive workers sleep on condition variables.
+
+On Linux, `NCE_AFFINITY=auto` (default) places the first workers on distinct physical cores within the inherited CPU mask before using SMT siblings. The pool leaves placement to the scheduler if the topology is unavailable or the mask is too small. Pinning is best effort. Set `NCE_AFFINITY=off` to leave placement to the OS. Other platforms, including Android, use the OS scheduler.
+
+Each worker reuses an aligned FFT buffer and caches its forward and inverse FFTW plans by length. The producer refreshes the filter spectrum before each configuration. Overlap-add writes directly to disjoint output ranges. A second parallel phase combines just the boundary samples after all workers finish. The sweep requires an FFT length at least twice the tap count.
+
+The `numerical_pool_reuse` test checks thread-local counters over 2,048 dispatches with changing widths, cached plans, partial blocks, and repeated OLA/OLS runs. To check OS thread creation independently on Linux, run the following from the build directory.
+
+```sh
+strace -f -c -e clone,clone3 ./native_convolution 4
+NCE_AFFINITY=off ./native_convolution 4
+```
+
+Count successful thread creations only. The reported method timings include dispatch, synchronization and any overlap reduction. Pool startup, FFT planning and shutdown are outside the timed iterations. Earlier reports measured the old per-call thread lifecycle.
+
+### CI coverage
+
 Four additional workflows are configured: Performance Regression, CPU Compatibility, CodeQL and Android NDK CI. See the [cross-branch overview](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) and [extended CI](#extended-ci--22-december-2026).
 
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)

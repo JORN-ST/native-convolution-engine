@@ -4,6 +4,13 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## 22 grudnia 2026 — Stała pula wątków i bufory FFT
+
+- W implementacjach C11, C++11 i C++20 wątek główny wykonuje część obliczeń. Dla limitu 4 program tworzy trzy wątki pomocnicze na cały przebieg. Nieużywane wątki czekają na zmiennych warunkowych.
+- Linux przydziela najpierw osobne rdzenie fizyczne w granicach maski procesu. Ustawienie `NCE_AFFINITY=off` pozostawia wybór systemowi.
+- Każdy wątek ponownie wykorzystuje swój bufor i plany FFTW dla danego rozmiaru. Overlap-add równolegle sumuje tylko wspólne fragmenty sąsiednich zakresów.
+- Test `numerical_pool_reuse` sprawdza ciągłość pracy wątków, zmianę liczby zadań, ponowne użycie planów i zgodność wyników na granicach bloków.
+
 ## 22 grudnia 2026 — Rozszerzenie CI
 
 ### Added — wszystkie implementacje

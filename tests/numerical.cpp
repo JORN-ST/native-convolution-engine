@@ -4,6 +4,8 @@
 #include <random>
 
 int main() {
+    nce::WorkerPool pool(4);
+    Workspace workspace;
     std::mt19937 rng(42);
     std::uniform_real_distribution<float> dist(-1, 1);
     for (int m : {1, 32, 127, 512}) {
@@ -40,12 +42,12 @@ int main() {
                                      nce::Backend::avx2, nce::Backend::neon}) {
                     if (!nce::supported(backend))
                         continue;
-                    direct(xr, xi, h, y, nt, backend);
+                    direct(pool, xr, xi, h, y, nt, backend);
                     if (!check(nce::backend_name(backend)))
                         return 1;
                 }
                 for (int p : {1024, 2048}) {
-                    FFTConv fft(h, p, nt);
+                    FFTConv fft(pool, workspace, h, p, nt);
                     fft.save(xr, xi, y);
                     if (!check("OLS"))
                         return 1;
