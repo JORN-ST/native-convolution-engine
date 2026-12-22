@@ -3,9 +3,18 @@ Pure C implementation of the complex IQ benchmark using FFTW single precision, P
 Build with CMake and run CTest using the default compiler flags for a portable executable.
 Historical Windows measurements in benchmarks/ are from the C++ version, not this port. GPL-3.0-only.
 
-## Latest update — 21 December 2026
+## Latest update — 22 December 2026
 
-Runtime dispatch is implemented on this branch and the implementation commit passed [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909138775). See the [main project](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--21-december-2026) for the cross-branch status and [CHANGELOG.md](CHANGELOG.md) for the complete history.
+Four additional workflows are configured: Performance Regression, CPU Compatibility, CodeQL and Android NDK CI. See the [cross-branch overview](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) and [extended CI](#extended-ci--22-december-2026).
+
+[![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
+[![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
+[![CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml)
+[![Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml)
+
+### Runtime CPU dispatch — 21 December 2026
+
+Runtime dispatch is implemented on this branch and the implementation commit passed [GitHub Actions](https://github.com/JORN-ST/native-convolution-engine/actions/runs/50909138775). See the [main project](https://github.com/JORN-ST/native-convolution-engine/tree/main#latest-update--22-december-2026) for the cross-branch status and [CHANGELOG.md](CHANGELOG.md) for the complete history.
 
 ## Runtime CPU dispatch
 
@@ -22,5 +31,41 @@ NCE_CPU_BACKEND=sse2 ./build/native_convolution 4  # x86-64
 ```
 
 The startup log and `profile.csv` include the selected direct FIR backend. FFTW retains its own internal CPU dispatch. CTest validates numerical results, available backends, range boundaries, tails and invalid selections. ISA priority is not a measured speed ranking.
+
+## Extended CI — 22 December 2026
+
+All three language variants include the following GitHub Actions workflows in addition to their existing platform build and test matrix. The workflow badges and Actions pages report live status; adding a workflow does not itself establish a passing result.
+
+| Workflow | Automated checks |
+|---|---|
+| [Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml) | Same-runner baseline versus candidate benchmark, automatic and forced scalar CPU backends, CSV reports and regression check |
+| [CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml) | QEMU legacy x86-64 CPU models (qemu64 and Nehalem), native AVX2/FMA and AVX2-disabled x86-64 builds, native ARM64 NEON |
+| [CodeQL](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/codeql.yml) | Manual C/C++ CMake build with CodeQL security-extended queries; push and pull request scans, manual runs and weekly default-branch scan |
+| [Android NDK CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/android-ndk.yml) | Android NDK cross-builds for ARM64, ARMv7 and x86-64; execution of native tests on an x86-64 Android 14 emulator |
+
+#### Performance regression methodology
+
+- Build the reference and candidate on the same Linux runner with Release mode, optional AVX2 enabled and host-specific optimization disabled. For a pull request, the reference is its base commit; for a push, it is the previous branch tip; manual runs use the candidate's parent commit.
+- Pin execution to one available logical CPU, use one benchmark worker and alternate the baseline/candidate order across five paired repetitions. Auto and scalar backends run in separate matrix jobs.
+- Parse each successful numerical configuration (tap count, method, FFT length and thread count). Require matching configurations and a consistent selected backend. Preserve raw logs, CPU/compiler metadata, commit SHAs and per-configuration median throughput in artifacts.
+- Group results by tap count and algorithm. The job fails if the median paired throughput ratio for a group is below 0.75 in at least four of five repetitions (a repeatable slowdown greater than 25%). The Actions summary reports group changes and slow repetitions.
+
+Hosted runners may still exhibit noise, and group medians can hide isolated configuration regressions. Use the individual CSV rows and repeat on fixed hardware before attributing changes to the code. This is not a cross-runner or cross-language speed ranking.
+
+#### CPU compatibility and security analysis
+
+The legacy QEMU jobs check SSE2 fallback and the rejection of a forced AVX2 request (exit status 2) using the same AVX2-capable binary. Native x86-64 jobs require AVX2/FMA, exercise supported dispatch paths and check the AVX2-disabled build. Native ARM64 jobs check NEON and scalar execution, and reject AVX2 requests. CodeQL analyses the compiled project using its standard and extended security queries; its findings do not constitute a security certification.
+
+#### Android NDK builds and testing
+
+The Android workflow uses NDK r27c (27.2.12479018), Clang and CMake/Ninja with API 24 as the minimum platform. It cross-compiles FFTW 3.3.10 in single precision as a static library from a SHA-256-verified source archive.
+
+| Android ABI | Direct FIR backend | Validation in Android CI |
+|---|---|---|
+| arm64-v8a | NEON, scalar | Cross-build and ELF machine check |
+| armeabi-v7a | Scalar (no dedicated ARMv7 NEON kernel) | Cross-build and ELF machine check |
+| x86_64 | SSE2, optional AVX2/FMA, scalar | Cross-build, ELF machine check, and runtime checks on an API 34 emulator |
+
+The emulator runs dispatch checks, the numerical test executable when present (C++ variants), benchmark smoke tests with automatic and scalar selection, and invalid/unsupported backend checks. Successful jobs upload ABI-specific Android ELF executables and ELF headers; x86-64 additionally uploads test logs and benchmark CSV files. These are command-line executables, not APKs. Physical ARM Android execution is not yet part of CI; cross-building does not prove runtime correctness or performance on an Android phone. The C11 variant uses its dispatch and self-verifying benchmark tests rather than the separate C++ numerical test binary.
 
 See [CHANGELOG.md](CHANGELOG.md) for the repository history.
