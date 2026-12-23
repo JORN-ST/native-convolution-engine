@@ -65,5 +65,7 @@ int main(void) {
     int result = check_pool(&pool, &workspace);
     nce_pool_destroy(&pool);
     nce_fft_destroy(&workspace);
+    // Global FFTW cleanup must follow worker shutdown and plan destruction.
+    fftwf_cleanup();
     return result;
 }
