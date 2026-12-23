@@ -31,6 +31,8 @@ Count successful thread creations only. The reported method timings include disp
 
 ### CI coverage
 
+**FFTW cleanup (issue #5):** after joining workers and destroying all plans, the benchmark and pool test call `fftwf_cleanup()`. Local strict Memcheck verification of the pool test reported zero bytes in use at exit (previously 88,072 reachable bytes), 7,610 allocations and 7,610 frees, and zero errors. All four CTest cases passed.
+
 [![Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml)
 
 Valgrind CI runs on Ubuntu 24.04 for pushes and pull requests targeting C11, with manual dispatch where available. Three independent jobs run Memcheck (dispatch and pool tests), Helgrind and DRD (pool tests). Debug binaries use GCC-compatible flags `-g -O1 -fno-omit-frame-pointer`. Detected errors fail the job; diagnostic logs are uploaded even on failure. Definite, indirect and possible leaks fail Memcheck; reachable FFTW planner allocations alone do not. Full benchmark profiling, Massif and Cachegrind are not CI gates. Runtime ISA coverage depends on the CPU features exposed by Valgrind; AVX2 and NEON are not guaranteed.
