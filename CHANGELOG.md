@@ -141,3 +141,5 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
   - Dodano `src/conv.c` oraz konfigurację CMake i CI dla implementacji C11.
 
 - cpp11: dodano RAII cleanup FFTW po zakończeniu wątków i zniszczeniu planów (benchmark oraz testy numeryczne i puli).
+
+- Dodano pełne profilowanie benchmarku Valgrind: Memcheck na PR, Massif, Cachegrind i Callgrind ręcznie oraz w cotygodniowej macierzy wszystkich gałęzi z main.
