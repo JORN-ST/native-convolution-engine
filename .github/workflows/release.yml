@@ -1,0 +1,79 @@
+name: Build 0.2 Alpha 1 packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml', 'release/**']
+permissions:
+  contents: read
+concurrency:
+  group: nce-alpha-1
+  cancel-in-progress: false
+env:
+  CPP_SHA: 570ec9a0ca66aa048f8707d44423af64f46394db
+  RUST_SHA: 8ae6a4af33d9bfc283cd4ece2aa7c5cb2f353b3e
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-22.04, platform: linux-x64}
+          - {os: ubuntu-22.04-arm, platform: linux-arm64}
+          - {os: windows-2022, platform: windows-x64}
+          - {os: ubuntu-24.04, platform: android-arm64}
+          - {os: ubuntu-24.04, platform: android-armv7}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CPP_SHA }}
+          path: cpp
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RUST_SHA }}
+          path: rust
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup default stable
+      - run: python release/build.py ${{ matrix.platform }}
+      - run: python release/package.py ${{ matrix.platform }}
+      - if: matrix.platform == 'linux-x64'
+        run: |
+          for lang in cpp rust; do
+            cp fftw-3.3.10.tar.gz dist/$lang/
+            tar czf dist/$lang/rebuild.tar.gz release .github/workflows/release.yml
+            cp cpp/docs/benchmarks/NCE-QEMU-ARM-MIPS-raport.pdf dist/$lang/Benchmark-Report.pdf
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.repository == 'JORN-ST/native-convolution-engine'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - run: bash release/publish.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

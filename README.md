@@ -1,6 +1,6 @@
 # Native Convolution Engine 0.2
 
-**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · C++20 source release for testing.
+**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · C++20 binaries and source for testing. [Rust release](https://github.com/JORN-ST/native-convolution-engine/releases/tag/rust-v0.2-alpha.1) · [Running the packages](release/USAGE.md). Both editions link FFTW statically.
 
 [![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
