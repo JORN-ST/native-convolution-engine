@@ -13,7 +13,8 @@ namespace nce {
 class WorkerPool {
     typedef void (*Task)(void *, int);
     std::mutex mutex_;
-    std::condition_variable done_, wake_[NCE_MAX_THREADS];
+    std::condition_variable done_;
+    std::vector<std::condition_variable> wake_;
     std::vector<std::thread> threads_;
     NcePlacement placement_;
     bool ready_[NCE_MAX_THREADS] = {};
@@ -26,7 +27,7 @@ class WorkerPool {
         nce_pin(&placement_, id);
         std::unique_lock<std::mutex> lock(mutex_);
         for (;;) {
-            wake_[id].wait(lock, [&] { return stopping_ || ready_[id]; });
+            wake_[id - 1].wait(lock, [&] { return stopping_ || ready_[id]; });
             if (stopping_)
                 return;
             ready_[id] = false;
@@ -45,7 +46,7 @@ class WorkerPool {
             std::lock_guard<std::mutex> lock(mutex_);
             stopping_ = true;
             for (size_t i = 0; i < threads_.size(); ++i)
-                wake_[i + 1].notify_one();
+                wake_[i].notify_one();
         }
         for (auto &t : threads_)
             t.join();
@@ -54,7 +55,8 @@ class WorkerPool {
     }
 
   public:
-    explicit WorkerPool(int width) {
+    explicit WorkerPool(int width)
+        : wake_(width >= 1 && width <= NCE_MAX_THREADS ? width - 1 : 0) {
         if (width < 1 || width > NCE_MAX_THREADS)
             throw std::invalid_argument("worker pool width");
         nce_place_init(&placement_, width);
@@ -89,7 +91,7 @@ class WorkerPool {
         pending_ = active - 1;
         for (int id = 1; id < active; ++id) {
             ready_[id] = true;
-            wake_[id].notify_one();
+            wake_[id - 1].notify_one();
         }
         lock.unlock();
         f(0);
