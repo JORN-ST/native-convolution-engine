@@ -142,3 +142,5 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
   - Usunięto z gałęzi C11 źródła i testy właściwe wariantowi C++.
 - **fd9fec2 - Dokończenie wariantu C11**
   - Dodano `src/conv.c` oraz konfigurację CMake i CI dla implementacji C11.
+
+- Dodano pełne profilowanie benchmarku Valgrind: Memcheck na PR, Massif, Cachegrind i Callgrind ręcznie oraz w cotygodniowej macierzy wszystkich gałęzi z main.
