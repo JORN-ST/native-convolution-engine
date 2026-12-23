@@ -149,3 +149,5 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
 - main: dodano RAII cleanup FFTW po zakończeniu wątków i zniszczeniu planów (benchmark oraz testy numeryczne i puli).
 
 - Dodano pełne profilowanie benchmarku Valgrind: Memcheck na PR, Massif, Cachegrind i Callgrind ręcznie oraz w cotygodniowej macierzy wszystkich gałęzi z main.
+
+- Naprawiono diagnostykę zamykania WorkerPool (#9): powiadomienia pod mutexem i dokładnie jedna zmienna warunkowa na wątek pomocniczy. Bez wyłączania kontroli Helgrind/DRD.
