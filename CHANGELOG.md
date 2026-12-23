@@ -6,6 +6,9 @@ zapisami zmian projektu.
 
 ## Zmiany po 0.2 Alpha 1
 
+- C11: dodano [Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml) (`a74217a`): Memcheck, Helgrind i DRD na Ubuntu 24.04, niezerowy status przy wykryciu błędów oraz logi jako artefakty. Testy obejmują dispatch i pulę wątków; pełny benchmark oraz profilowanie nie są bramkami CI. Dodano instrukcję lokalnego uruchomienia i ograniczenia pokrycia SIMD w README.
+
+
 - Wspólny format `benchmark.json` 1.0 dla C11, C++11, C++20 i Rust. Każda konfiguracja zawiera trzy czasy, medianę, rozstęp międzykwartylowy, przepustowość i wynik kontroli numerycznej.
 - Dodano informacje o środowisku, schemat JSON i test zgodności z `profile.csv`. Wydane wcześniej paczki Alpha 1 pozostają bez zmian.
 
