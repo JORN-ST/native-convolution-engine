@@ -51,3 +51,7 @@ The crate exposes `Iq`, `Fir`, `WorkerPool` and `FftWorkspace`. FIR and FFT use 
 Rust CI covers Linux x86-64 and ARM64, macOS and Windows. Its Linux compatibility job checks a single AVX2-capable binary under QEMU `qemu64` and `Nehalem`, a build without AVX2, forced scalar, and invalid or unavailable overrides. Tests compare all available FIR backends and both FFT modes against FP64, exercise partial blocks and overlap boundaries, and check FFTW plan reuse, 2,048 pool dispatches and worker recovery after a panic.
 
 Earlier C/C++ measurements in [benchmarks](benchmarks/) remain historical. See [CHANGELOG.md](CHANGELOG.md) for the port details.
+
+## Full benchmark Valgrind profiling
+
+The `valgrind-profiling.yml` workflow runs the complete two-thread-limit benchmark under Memcheck on pull requests. Manual runs include Massif, Cachegrind (cache simulation enabled) and Callgrind. The default-branch Sunday 03:00 UTC schedule checks out all four implementation branches independently. Diagnostic artifacts include raw profiles, Memcheck XML, benchmark output, commit and tool version. Instrumented timings are not performance baselines; quantitative regression thresholds are not yet enforced. Reachable FFTW allocations alone do not fail Memcheck.
