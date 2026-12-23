@@ -1,5 +1,9 @@
 # Changelog
 
+## 23 grudnia 2026 — 0.2 Alpha 1
+
+- Ujednolicono numer wersji projektu na 0.2. Cargo używa zapisu 0.2.0.
+
 Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozytorium
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
@@ -92,7 +96,7 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
 
 ### Wspólny rdzeń i gałąź `main`
 
-- **3c84c79 - Inicjalizacja projektu 2.0**
+- **3c84c79 - Inicjalizacja projektu**
   - Dodano C++20 native convolution engine.
   - Dodano FIR/SIMD oraz implementacje FFTW overlap-save i overlap-add.
   - Dodano konfigurację CMake, konfigurację clang-format i dane Windows benchmark.

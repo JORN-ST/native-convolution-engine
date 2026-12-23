@@ -1,6 +1,6 @@
 # Implementation benchmark — C11 vs C++11 vs C++20
 
-**Measured on 10 December 2026 | Native Convolution Engine 2.0**
+**Measured on 10 December 2026 | Native Convolution Engine 0.2**
 
 ## Executive summary
 

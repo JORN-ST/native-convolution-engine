@@ -1,4 +1,4 @@
-# Native Convolution Engine 2.0 · Rust
+# Native Convolution Engine 0.2 · Rust
 
 [![Rust CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml/badge.svg?branch=rust)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
