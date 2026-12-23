@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Native Convolution Engine benchmark 1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engine_version",
+    "implementation",
+    "timestamp_unix_s",
+    "samples",
+    "precision",
+    "cpu_backend",
+    "thread_limit",
+    "warmups",
+    "system",
+    "build",
+    "measurements"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "engine_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "implementation": {
+      "enum": [
+        "C++20",
+        "C++11",
+        "C11",
+        "Rust"
+      ]
+    },
+    "timestamp_unix_s": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "samples": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "precision": {
+      "const": "FP32"
+    },
+    "cpu_backend": {
+      "enum": [
+        "scalar",
+        "sse2",
+        "avx2",
+        "neon"
+      ]
+    },
+    "thread_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "warmups": {
+      "const": 1
+    },
+    "system": {
+      "type": "object",
+      "required": [
+        "os",
+        "arch",
+        "kernel",
+        "cpu_model",
+        "logical_cpus",
+        "memory_bytes"
+      ],
+      "properties": {
+        "os": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "cpu_model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "logical_cpus": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "memory_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "required": [
+        "git_commit",
+        "compiler",
+        "options",
+        "fftw_version"
+      ],
+      "properties": {
+        "git_commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "compiler": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "options": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "fftw_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "minItems": 40,
+      "maxItems": 280,
+      "items": {
+        "type": "object",
+        "required": [
+          "taps",
+          "method",
+          "fft",
+          "threads",
+          "duration_ns",
+          "best_ns",
+          "median_ns",
+          "iqr_ns",
+          "best_msps",
+          "median_msps",
+          "max_abs_error",
+          "passed"
+        ],
+        "properties": {
+          "taps": {
+            "enum": [
+              32,
+              128,
+              512,
+              2048
+            ]
+          },
+          "method": {
+            "enum": [
+              "SIMD",
+              "OLS",
+              "OLA"
+            ]
+          },
+          "fft": {
+            "enum": [
+              0,
+              256,
+              512,
+              1024,
+              2048,
+              4096,
+              8192
+            ]
+          },
+          "threads": {
+            "enum": [
+              1,
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ]
+          },
+          "duration_ns": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "best_ns": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "median_ns": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "iqr_ns": {
+            "type": "number",
+            "minimum": 0
+          },
+          "best_msps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "median_msps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "max_abs_error": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "if": {
+          "properties": {
+            "passed": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "max_abs_error": {
+              "type": "number",
+              "exclusiveMaximum": 0.0002
+            }
+          }
+        }
+      }
+    }
+  }
+}

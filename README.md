@@ -16,6 +16,10 @@ An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT alg
 
 [Development roadmap for 0.3–0.6](#roadmap-after-02)
 
+## Benchmark output in development builds
+
+Build this branch to get [`benchmark.json` 1.0](docs/benchmark-json.md) alongside `profile.csv`. The published 0.2 Alpha 1 packages predate this change. Each JSON report includes system and compiler information, all three timings per configuration, median, interquartile range, throughput and numerical validation. Run `python3 tests/check_report.py PATH_TO_RESULTS` to verify the report against the CSV. [JSON Schema](docs/benchmark.schema.json)
+
 ## Implementations
 
 | Branch | Language | Build |
@@ -119,6 +123,7 @@ flowchart TD
     E --> F
     F --> G["Throughput and error measurements"]
     G --> H["Best configuration / profile.csv"]
+    G --> J["All measurements / benchmark.json"]
 ```
 
 | Component | Implementation |
@@ -313,7 +318,7 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ## Roadmap after 0.2
 
-**Updated 23 December 2026.** The next milestone is a common measurement format for C11, C++11, C++20 and Rust. The current 0.2 Alpha 1 benchmark reports the fastest of three timed runs per configuration and writes only the winner for each filter length to `profile.csv`. The plan below keeps those summaries and adds the data needed to reproduce them.
+**Updated 23 December 2026.** Development builds now share a measurement format across C11, C++11, C++20 and Rust. The current 0.2 Alpha 1 benchmark reports the fastest of three timed runs per configuration and writes only the winner for each filter length to `profile.csv`. The new JSON report keeps the timing data needed to reproduce those summaries.
 
 | Target | Deliverable | How to verify it |
 | --- | --- | --- |
@@ -324,11 +329,11 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ### 0.3 — Record every measurement
 
-- [ ] Publish a shared JSON schema, example files and compatibility tests for all four implementations. Version the schema independently of the engine.
-- [ ] Record the commit, implementation, compiler and flags, FFTW version, OS, CPU, selected SIMD backend, precision and input length for each run.
-- [ ] For each configuration, record the method, tap count, FFT length, thread count, individual elapsed times in nanoseconds, maximum absolute error against FP64 and pass/fail status. Keep warm-ups separate and write files outside the timed region.
-- [ ] Report median time, interquartile range, sample count and throughput in millions of complex samples per second. Retain the best time for historical comparisons. Exclude failed configurations from winner selection while keeping their diagnostics.
-- [ ] Preserve the existing `profile.csv` columns and winner selection. Verify that a common reader can regenerate the CSV from JSON for identical test workloads.
+- [x] Publish a shared JSON schema, a worked example and compatibility tests for all four implementations. Version the schema independently of the engine.
+- [x] Record the commit, implementation, compiler and selected build options, FFTW version where available, OS, CPU, selected SIMD backend, precision and input length for each run.
+- [x] For each configuration, record the method, tap count, FFT length, thread count, individual elapsed times in nanoseconds, maximum absolute error against FP64 and pass/fail status. Keep warm-ups separate and write files outside the timed region.
+- [x] Report median time, interquartile range, sample count and throughput in millions of complex samples per second. Retain the best time for historical comparisons. Exclude failed configurations from winner selection while keeping their diagnostics.
+- [x] Preserve the existing `profile.csv` columns and winner selection. Verify that a common reader can regenerate the CSV from JSON for identical test workloads.
 
 ### 0.4 — Capture execution conditions
 

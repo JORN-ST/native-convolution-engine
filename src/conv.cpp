@@ -1,4 +1,5 @@
 #include <fftw3.h>
+#include "report.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -58,24 +59,28 @@ struct FFTConv {
     }
 };
 template <class F>
-double bench(const char *method, int m, int p, int nt, F f, vector<IQ> &y, const vector<IQ> &ref) {
+double bench(NceReport &report, const char *method, int m, int p, int nt, F f, vector<IQ> &y, const vector<IQ> &ref) {
     f();
-    double best = 1e9;
+    long long ns[3];
     for (int r = 0; r < 3; r++) {
         auto t = Clock::now();
         f();
-        best = min(best, chrono::duration<double>(Clock::now() - t).count());
+        ns[r] = chrono::duration_cast<chrono::nanoseconds>(Clock::now() - t).count();
     }
+    bool finite_error = true;
     double err = 0;
     for (int i = 0; i < N; i++) {
         double e = hypot(double(y[i].r) - ref[i].r, double(y[i].i) - ref[i].i);
         if (!isfinite(e)) {
+            finite_error = 0;
             err = 1e9;
             break;
         }
         err = max(err, e);
     }
-    double rate = N / best / 1e6;
+    double rate = nce_report_row(&report, m, method, p, nt, ns, finite_error ? err : -1);
+    if (rate < 0) return -1;
+    double best = N / rate / 1e6;
     printf("M=%d method=%s FFT=%d threads=%d ms=%.4f MSamples=%.4f err=%.8g %s\n", m, method, p, nt,
            best * 1000, rate, err, err < .0002 ? "PASS" : "FAIL");
     fflush(stdout);
@@ -101,6 +106,9 @@ int main(int argc, char **argv) {
     profile << "taps,method,fft,threads,MSamples,cpu_backend\n";
     nce::WorkerPool pool(nce_sweep_width(maxnt));
     Workspace workspace;
+    NceReport report;
+    if (!profile || !nce_report_open(&report, "C++20", nce::backend_name(backend), N, maxnt))
+        return 1;
     bool ok = true;
     for (int m : {32, 128, 512, 2048}) {
         vector<float> xr(N + m - 1), xi(N + m - 1);
@@ -133,18 +141,19 @@ int main(int argc, char **argv) {
             }
         };
         for (int t = 1; t <= maxnt; t *= 2) {
-            record(bench("SIMD", m, 0, t, [&] { direct(pool, xr, xi, h, y, t, backend); },
+            record(bench(report, "SIMD", m, 0, t, [&] { direct(pool, xr, xi, h, y, t, backend); },
                          y, ref), "SIMD", 0, t);
             for (int p : {256, 512, 1024, 2048, 4096, 8192})
                 if (p >= 2 * m) {
                     FFTConv a(pool, workspace, h, p, t);
-                    record(bench("OLS", m, p, t, [&] { a.save(xr, xi, y); }, y, ref), "OLS", p, t);
-                    record(bench("OLA", m, p, t, [&] { a.add(xr, xi, y); }, y, ref), "OLA", p, t);
+                    record(bench(report, "OLS", m, p, t, [&] { a.save(xr, xi, y); }, y, ref), "OLS", p, t);
+                    record(bench(report, "OLA", m, p, t, [&] { a.add(xr, xi, y); }, y, ref), "OLA", p, t);
                 }
         }
         printf("BEST M=%d method=%s FFT=%d threads=%d rate=%.4f\n", m, bm.c_str(), bp, bt, best);
         profile << m << "," << bm << "," << bp << "," << bt << "," << best << "," << nce::backend_name(backend) << "\n";
         profile.flush();
     }
-    return !ok;
+    profile.close();
+    return !nce_report_close(&report) || !profile || !ok;
 }
