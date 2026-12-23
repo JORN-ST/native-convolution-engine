@@ -24,6 +24,10 @@ void direct(nce::WorkerPool &pool, const vector<float> &xr, const vector<float> 
     });
 }
 
+struct FftwCleanup {
+    ~FftwCleanup() noexcept { fftwf_cleanup(); }
+};
+
 struct Workspace {
     NceFftWorkspace fft{};
     Workspace() = default;
@@ -105,8 +109,9 @@ int main(int argc, char **argv) {
     printf("FFTW single-precision N=%d\n", N);
     ofstream profile("profile.csv");
     profile << "taps,method,fft,threads,MSamples,cpu_backend\n";
-    nce::WorkerPool pool(nce_sweep_width(maxnt));
+    FftwCleanup cleanup;
     Workspace workspace;
+    nce::WorkerPool pool(nce_sweep_width(maxnt));
     NceReport report;
     if (!profile || !nce_report_open(&report, "C++11", nce::backend_name(backend), N, maxnt))
         return 1;
