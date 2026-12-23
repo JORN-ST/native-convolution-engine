@@ -6,6 +6,8 @@ zapisami zmian projektu.
 
 ## Zmiany po 0.2 Alpha 1
 
+- Dodano Valgrind CI (Memcheck, Helgrind, DRD) dla cpp11 z artefaktami logów i kontrolą błędów pamięci oraz współbieżności.
+
 - Wspólny format `benchmark.json` 1.0 dla C11, C++11, C++20 i Rust. Każda konfiguracja zawiera trzy czasy, medianę, rozstęp międzykwartylowy, przepustowość i wynik kontroli numerycznej.
 - Dodano informacje o środowisku, schemat JSON i test zgodności z `profile.csv`. Wydane wcześniej paczki Alpha 1 pozostają bez zmian.
 
