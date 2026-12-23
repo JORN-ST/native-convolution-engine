@@ -1,12 +1,14 @@
 # Native Convolution Engine 0.2 — C++11 variant
 
+**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · The release archive contains C++20. Build this port from the `cpp11` branch.
+
 Compatibility branch of the C++20 main project. Same FIR, SIMD, FFTW, OLS/OLA, threading and autotuning algorithms. Builds in strict C++11 mode. See main for architecture, applications and historical benchmarks.
 
 Build: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --config Release; ctest --test-dir build -C Release --output-on-failure.
 
 GPL-3.0-only. Tests on this branch are independent of main.
 
-## Latest update — 22 December 2026
+## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces
 
