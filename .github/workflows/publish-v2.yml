@@ -1,0 +1,42 @@
+name: Publish v2.0.0
+on:
+  push:
+    branches: ['release/publish-v2.0.0']
+    paths: ['.github/workflows/publish-v2.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'JORN-ST/native-convolution-engine'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the tested main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: JORN-ST/native-convolution-engine
+          TARGET: 2f094a63fe2a1540493f136f69deda3fec9c69f7
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$TARGET"
+          test "$(gh api repos/$GH_REPO/git/matching-refs/tags/v2.0.0 --jq length)" = 0
+          gh release create v2.0.0 --target "$TARGET" --title 'Native Convolution Engine v2.0.0' --latest --notes-file - <<'NOTES'
+          This first GitHub release packages the C++20 benchmark for complex IQ filtering. It compares direct FIR with FFTW overlap-save and overlap-add, so you can measure where FFT convolution becomes faster on your CPU.
+          
+          ## Highlights
+          - Direct FIR with scalar, SSE2, AVX2/FMA and Arm NEON implementations. Runtime dispatch selects a compatible kernel.
+          - Persistent worker threads, reusable aligned buffers and cached FFTW plans.
+          - Autotuning across filter lengths, FFT sizes and thread counts, with numerical checks against an FP64 reference.
+          
+          ## Build and test
+          Install CMake 3.20+, a C++20 compiler and the FFTW development libraries. From the extracted source directory, run:
+          
+          ```sh
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+          ```
+          
+          See the [README](https://github.com/JORN-ST/native-convolution-engine/blob/v2.0.0/README.md) for platform-specific instructions and benchmark settings.
+          
+          This is a source release. The C11, C++11 and Rust ports are maintained on separate branches and are outside this tag.
+          NOTES
