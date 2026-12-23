@@ -1,4 +1,4 @@
-# Native Convolution Engine — C++11 variant
+# Native Convolution Engine 0.2 — C++11 variant
 
 Compatibility branch of the C++20 main project. Same FIR, SIMD, FFTW, OLS/OLA, threading and autotuning algorithms. Builds in strict C++11 mode. See main for architecture, applications and historical benchmarks.
 
