@@ -1,0 +1,54 @@
+name: Valgrind CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  valgrind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [memcheck, helgrind, drd]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y valgrind libfftw3-dev
+      - name: Build C++ debug binaries
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-g -O1 -fno-omit-frame-pointer"
+          cmake --build build --parallel 2
+      - name: Run diagnostic tests
+        env:
+          TOOL: ${{ matrix.tool }}
+          NCE_AFFINITY: "off"
+        shell: bash
+        run: |
+          mkdir -p valgrind-logs
+          valgrind --version
+          status=0
+          extra=()
+          if [[ "$TOOL" == memcheck ]]; then
+            extra=(--leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=definite,indirect,possible --track-origins=yes)
+          fi
+          tests=(nce_pool_tests)
+          if [[ "$TOOL" == memcheck ]]; then
+            tests+=(nce_dispatch_tests nce_tests)
+          fi
+          for test in "${tests[@]}"; do
+            valgrind --tool="$TOOL" --error-exitcode=99 "${extra[@]}" --log-file="valgrind-logs/$TOOL-$test.log" "./build/$test" || status=1
+            cat "valgrind-logs/$TOOL-$test.log"
+          done
+          exit "$status"
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: valgrind-${{ matrix.tool }}
+          path: valgrind-logs/
+          if-no-files-found: warn
