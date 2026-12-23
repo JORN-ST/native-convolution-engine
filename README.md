@@ -14,6 +14,8 @@
 
 An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT algorithms, multithreading and empirical autotuning with numerical verification.
 
+[Development roadmap for 0.3–0.6](#roadmap-after-02)
+
 ## Implementations
 
 | Branch | Language | Build |
@@ -311,63 +313,85 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 ## Roadmap after 0.2
 
-**Updated: 22 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
+**Updated 23 December 2026.** The next milestone is a common measurement format for C11, C++11, C++20 and Rust. The current 0.2 Alpha 1 benchmark reports the fastest of three timed runs per configuration and writes only the winner for each filter length to `profile.csv`. The plan below keeps those summaries and adds the data needed to reproduce them.
+
+| Target | Deliverable | How to verify it |
+| --- | --- | --- |
+| **0.3** | Versioned JSON results and compatible CSV | One reader can recover every timed sample and reproduce the summaries from all four implementations. |
+| **0.4** | CPU, memory, clock and temperature monitoring | A test run with a missing sensor reports the reading as unavailable and still completes. |
+| **0.5** | Optional HDF5 export for complex IQ data | A reader can reconstruct the numerical test case and check the output against FP64. |
+| **0.6** | JSON-driven regression analysis and PDF reports | CI and the report reach the same verdict from the same measurements. |
+
+### 0.3 — Record every measurement
+
+- [ ] Publish a shared JSON schema, example files and compatibility tests for all four implementations. Version the schema independently of the engine.
+- [ ] Record the commit, implementation, compiler and flags, FFTW version, OS, CPU, selected SIMD backend, precision and input length for each run.
+- [ ] For each configuration, record the method, tap count, FFT length, thread count, individual elapsed times in nanoseconds, maximum absolute error against FP64 and pass/fail status. Keep warm-ups separate and write files outside the timed region.
+- [ ] Report median time, interquartile range, sample count and throughput in millions of complex samples per second. Retain the best time for historical comparisons. Exclude failed configurations from winner selection while keeping their diagnostics.
+- [ ] Preserve the existing `profile.csv` columns and winner selection. Verify that a common reader can regenerate the CSV from JSON for identical test workloads.
+
+### 0.4 — Capture execution conditions
+
+- [ ] Record CPU load, process memory use, clock frequency, temperature and affinity where available. Document units, sampling intervals and data sources. Mark unavailable readings explicitly and measure monitoring overhead.
+- [ ] Compare matching kernels with fixed input, data layout, FFT length, thread count and equivalent compiler settings. Alternate execution order and report latency, throughput, thread scaling and dispersion.
+- [ ] Profile direct FIR, FFT execution, memory transfers, overlap-add reduction and worker startup separately. Extend measurements to GCC, Clang, Windows and additional CPU architectures. Keep physical hardware baselines separate from hosted CI results.
+
+### 0.5 — Store optional signal data
+
+- [ ] Add an opt-in HDF5 exporter for input IQ samples, filter coefficients, intermediate buffers, output and the FP64 reference. Document dimensions, sample order, complex representation and precision.
+- [ ] Link datasets to JSON run and configuration IDs. Test round trips against the recorded numerical tolerance. Keep JSON and CSV usable on embedded and Android builds without HDF5.
+
+### 0.6 — Automate comparisons and reports
+
+- [x] Run five paired measurements on the same runner. See the [single-thread results](benchmarks/ci-validation-2026-12-22.md#single-thread-performance).
+- [ ] Migrate regression checks from text logs to validated JSON. Compare matched configurations and flag missing results, failed checks and incompatible schema versions. Verify parity with the current CI verdict before switching.
+- [ ] Calibrate regression thresholds on fixed hardware using dispersion and load data. Test the analysis with known slowdowns and unchanged baselines.
+- [ ] Generate PDF reports and CSV comparisons from the same inputs. Include hardware, build settings, sample counts, distributions, numerical error and links to raw results and reproduction scripts.
 
 ### Completed baseline (0.2)
 
-- [x] C11, C++11 and C++20 implementations available in separate branches.
-- [x] Direct SIMD FIR, FFTW overlap-save and overlap-add, multithreading and empirical configuration sweep.
-- [x] Linux implementation comparison: initial sweep plus three rotated-order follow-up sweeps, 1,440 successful numerical configuration checks.
-- [x] Publish [benchmark results and reproduction commands](benchmarks/implementation-comparison-2026-12-10.md).
+- [x] C11, C++11, C++20 and Rust implementations on separate branches.
+- [x] Direct SIMD FIR, FFTW overlap-save and overlap-add, persistent workers, reusable FFT buffers and plans, and empirical configuration sweeps.
+- [x] Publish [Linux comparison results and reproduction commands](benchmarks/implementation-comparison-2026-12-10.md) covering 1,440 successful numerical checks across four sweeps.
+- [x] Publish C++20 and Rust CLI packages with static FFTW for Windows x64, Linux x64/ARM64 and Android ARM64/ARMv7. See [Alpha 1 validation](#alpha-1-validation).
 
-The repeated Linux measurements show only a 2.49% mean advantage for C11 over C++20; this is not an isolated language effect. Retain C++20 as the primary API candidate and C11/C++11 as comparison implementations.
+### Longer-term engineering goals
 
-### Phase 1 — Reproducible performance engineering (next priority)
+These goals have no assigned release date. C++20 remains the primary API candidate. C11 and C++11 provide comparison implementations, and Rust provides a separate library and benchmark.
 
-- [ ] Compare identical computational kernels across language standards with fixed FFT length, thread count, data layout and compiler flags.
-- [ ] Repeat measurements with balanced execution order, CPU affinity where appropriate, recorded CPU frequency/load and compiler/library versions.
-- [ ] Report median, dispersion, throughput, latency, thread scaling and numerical error; publish machine-readable CSV and reproduction scripts.
-- [ ] Profile direct FIR, FFT execution, memory transfers, overlap-add reduction and thread startup separately.
-- [ ] Extend comparisons to GCC/Clang, Windows and additional CPU architectures; distinguish fixed-hardware tests from hosted CI.
-- [x] Compare performance on the same runner with five paired repetitions. See the [single-thread results](benchmarks/ci-validation-2026-12-22.md#single-thread-performance).
-- [ ] Calibrate the regression threshold and establish fixed-hardware baselines, including dispersion and CPU/load monitoring.
-
-### Phase 2 — Reusable native library
+#### Reusable native library
 
 - [ ] Separate engine, benchmark CLI and tests into independent CMake targets.
 - [ ] Public C++20 API and optional stable C ABI for C and embedded integration.
 - [ ] Variable signal, filter and block lengths, tail handling and input validation.
 - [ ] RAII-managed FFT plans and aligned reusable buffers, documented ownership and error handling.
-- [x] Runtime CPU feature detection and scalar/SSE2/AVX2-FMA/NEON dispatch for the direct FIR (C++20, C11 and C++11 branches).
+- [x] Runtime CPU feature detection and scalar/SSE2/AVX2-FMA/NEON dispatch for direct FIR on supported targets.
 
-### Phase 3 — Streaming and adaptive execution
+#### Streaming and adaptive execution
 
 - [ ] Stateful overlap-add and overlap-save for continuous IQ streams.
-- [x] Persistent benchmark worker pool with reusable FFT buffers and plans.
 - [ ] Verify allocation-free steady-state processing for the streaming API.
 - [ ] Latency-aware autotuning with profiles keyed by CPU, filter size and workload.
 - [ ] Partitioned FFT convolution for long filters and low-latency applications.
 - [ ] Measure block latency percentiles, memory usage and throughput against the 0.2 baseline.
 
-### Phase 4 — Additional hardware acceleration
+#### Additional hardware acceleration
 
 - [ ] Evaluate AVX-512 and ARM SVE on supported hardware.
 - [ ] Prototype OpenCL and optional CUDA/cuFFT backends.
 - [ ] Measure transfer overhead and CPU/GPU crossover points before automatic backend selection.
-- [ ] Explore LibTorch/PyTorch tensor integration for research workloads; no current ML framework dependency.
+- [ ] Explore LibTorch/PyTorch tensor integration for research workloads. The current build has no ML framework dependency.
 
-### Phase 5 — Release engineering and integration
+#### Release engineering and integration
 
 - [ ] Expand randomized and boundary-case tests, including non-aligned tails and streaming boundaries.
 - [ ] Add coverage, formatting checks, sanitizers across supported targets and Doxygen API documentation.
 - [ ] Compare against appropriate external DSP libraries under matched conditions.
-- [x] Run CPU Compatibility, CodeQL and Android NDK CI on all three variants. See the [workflow results](benchmarks/ci-validation-2026-12-22.md).
-- [ ] Validate Android ARM builds on physical devices and package validated binaries and libraries for Linux, Windows, macOS and Android.
-- [ ] Publish versioned releases and examples for SDR, audio and embedded integration.
+- [x] Run CPU Compatibility, CodeQL and Android NDK CI on C11, C++11 and C++20. See the [workflow results](benchmarks/ci-validation-2026-12-22.md).
+- [ ] Validate Android ARM packages on physical devices, extend packaging to macOS and distribute reusable libraries.
+- [ ] Publish versioned library releases and examples for SDR, audio and embedded integration.
 
-### Next release criteria
-
-A documented reusable CPU API, reproducible benchmark suite, numerical regression tests, portable builds and validated streaming behavior are the primary release targets. GPU and ML integrations are exploratory and not prerequisites for the initial CPU release. All unchecked items are planned, not implemented; no release date or speedup is guaranteed.
+A reusable CPU library release will require a documented API, reproducible benchmarks, numerical regression tests, portable builds and validated streaming behavior. GPU and ML integrations remain exploratory.
 
 ## Scope and limitations
 
