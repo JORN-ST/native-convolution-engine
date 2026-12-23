@@ -1,0 +1,74 @@
+name: Valgrind Profiling
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ github.event_name == 'schedule' && fromJSON('["main","cpp11","c11","rust"]') || fromJSON('["main"]') }}
+        tool: ${{ github.event_name == 'pull_request' && fromJSON('["memcheck"]') || fromJSON('["memcheck","massif","cachegrind","callgrind"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && matrix.branch || github.sha }}
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y valgrind libfftw3-dev
+      - name: Install Rust
+        if: matrix.branch == 'rust'
+        run: rustup toolchain install stable --profile minimal
+      - name: Build diagnostic binary
+        shell: bash
+        run: |
+          if [[ -f Cargo.toml ]]; then
+            CARGO_PROFILE_DEV_OPT_LEVEL=1 CARGO_PROFILE_DEV_DEBUG=2 cargo +stable build --locked
+            cp target/debug/native_convolution "$RUNNER_TEMP/nce-benchmark"
+          else
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-g -O1 -fno-omit-frame-pointer" -DCMAKE_CXX_FLAGS="-g -O1 -fno-omit-frame-pointer"
+            cmake --build build --parallel 2
+            cp build/native_convolution "$RUNNER_TEMP/nce-benchmark"
+          fi
+      - name: Profile full benchmark
+        env:
+          TOOL: ${{ matrix.tool }}
+          NCE_AFFINITY: "off"
+        shell: bash
+        run: |
+          mkdir -p diagnostics
+          cd diagnostics
+          args=()
+          case "$TOOL" in
+            memcheck) args=(--leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=definite,indirect,possible --error-exitcode=99 --xml=yes --xml-file=memcheck.xml);;
+            massif) args=(--massif-out-file=massif.out);;
+            cachegrind) args=(--cache-sim=yes --cachegrind-out-file=cachegrind.out);;
+            callgrind) args=(--callgrind-out-file=callgrind.out);;
+          esac
+          valgrind --version > tool-version.txt
+          git rev-parse HEAD > commit.txt
+          status=0
+          valgrind --tool="$TOOL" "${args[@]}" --log-file=valgrind.log "$RUNNER_TEMP/nce-benchmark" 2 > benchmark.stdout 2> benchmark.stderr || status=$?
+          echo "$status" > exit-status.txt
+          cat valgrind.log
+          if [[ "$TOOL" == memcheck ]]; then exit "$status"; fi
+          exit "$status"
+      - name: Diagnostic summary
+        if: always()
+        run: |
+          echo "### ${{ matrix.branch }} / ${{ matrix.tool }}" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f diagnostics/exit-status.txt ]]; then
+            echo "Exit status: $(cat diagnostics/exit-status.txt)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profiling-${{ matrix.branch }}-${{ matrix.tool }}
+          path: diagnostics/
+          if-no-files-found: warn
