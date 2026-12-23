@@ -1,3 +1,4 @@
+mod report;
 use native_convolution_engine::{FftMethod, FftWorkspace, Fir, Iq, MAX_THREADS, WorkerPool};
 use std::error::Error;
 use std::fs::File;
@@ -14,6 +15,8 @@ struct Measurement {
     fft: usize,
     threads: usize,
     rate: f64,
+    ns: [u64; 3],
+    error: f64,
 }
 
 fn benchmark(
@@ -24,13 +27,16 @@ fn benchmark(
     y: &mut [Iq],
     reference: &[Iq],
     mut run: impl FnMut(&mut [Iq]),
-) -> Result<Option<Measurement>, std::io::Error> {
+) -> Result<Measurement, std::io::Error> {
     run(y);
-    let mut best = f64::INFINITY;
-    for _ in 0..3 {
+    let mut ns = [0u64; 3];
+    for elapsed in &mut ns {
         let start = Instant::now();
         run(y);
-        best = best.min(start.elapsed().as_secs_f64());
+        *elapsed = start.elapsed().as_nanos() as u64;
+        if *elapsed == 0 {
+            return Err(std::io::Error::other("Timer resolution too low"));
+        }
     }
     let error = y.iter().zip(reference).fold(0.0_f64, |max_error, (a, b)| {
         let e = (f64::from(a.re) - f64::from(b.re)).hypot(f64::from(a.im) - f64::from(b.im));
@@ -40,30 +46,38 @@ fn benchmark(
             f64::INFINITY
         }
     });
-    let rate = y.len() as f64 / best / 1e6;
+    let best_ns = *ns.iter().min().unwrap() as f64;
+    let rate = y.len() as f64 * 1000.0 / best_ns;
     let passed = error < TOLERANCE;
     let status = if passed { "PASS" } else { "FAIL" };
     println!(
         "M={taps} method={method} FFT={fft} threads={threads} ms={:.4} MSamples={rate:.4} err={error:.8e} {status}",
-        best * 1000.0,
+        best_ns / 1e6,
     );
     stdout().flush()?;
-    Ok(passed.then_some(Measurement {
+    Ok(Measurement {
         method,
         fft,
         threads,
         rate,
-    }))
+        ns,
+        error,
+    })
 }
 
 fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
     let width = 1 << limit.ilog2();
-    let mut pool = WorkerPool::new(width)?;
     let mut workspace = FftWorkspace::default();
     let mut profile = BufWriter::new(File::create("profile.csv")?);
     writeln!(profile, "taps,method,fft,threads,MSamples,cpu_backend")?;
     println!("CPU backend: {}", fir.backend());
     println!("FFTW single-precision N={N}");
+    let mut json = report::Report::new(
+        BufWriter::new(File::create("benchmark.json")?),
+        &fir.backend().to_string(),
+        limit,
+    )?;
+    let mut pool = WorkerPool::new(width)?;
     let mut passed = true;
 
     for taps in [32, 128, 512, 2048] {
@@ -100,14 +114,16 @@ fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
         let mut y = vec![Iq::default(); N];
 
         let mut best: Option<Measurement> = None;
-        let mut record = |result: Option<Measurement>| {
-            if let Some(result) = result {
+        let mut record = |result: Measurement| -> std::io::Result<()> {
+            json.record(taps, &result)?;
+            if result.error < TOLERANCE {
                 if best.is_none_or(|value| result.rate > value.rate) {
                     best = Some(result);
                 }
             } else {
                 passed = false;
             }
+            Ok(())
         };
         for threads in (0..=width.ilog2()).map(|k| 1 << k) {
             record(benchmark(
@@ -120,7 +136,7 @@ fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
                 |y| {
                     fir.run_parallel(&mut pool, threads, &xr, &xi, &filter, y);
                 },
-            )?);
+            )?)?;
             for size in [256, 512, 1024, 2048, 4096, 8192]
                 .into_iter()
                 .filter(|&p| p >= 2 * taps)
@@ -140,7 +156,7 @@ fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
                         |y| {
                             fft.run(&mut pool, method, &xr, &xi, y);
                         },
-                    )?);
+                    )?)?;
                 }
             }
         }
@@ -149,6 +165,8 @@ fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
             fft: 0,
             threads: 0,
             rate: 0.0,
+            ns: [0; 3],
+            error: f64::INFINITY,
         });
         println!(
             "BEST M={taps} method={} FFT={} threads={} rate={:.4}",
@@ -165,6 +183,7 @@ fn sweep(limit: usize, fir: &Fir) -> Result<bool, Box<dyn Error>> {
         )?;
         profile.flush()?;
     }
+    json.finish()?;
     Ok(passed)
 }
 

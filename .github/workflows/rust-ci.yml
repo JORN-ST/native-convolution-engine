@@ -49,6 +49,7 @@ jobs:
           test "$(grep -c ' PASS$' smoke.log)" -eq 80
           grep -Fx 'taps,method,fft,threads,MSamples,cpu_backend' profile.csv
           test "$(wc -l < profile.csv)" -eq 5
+      - run: python tests/check_report.py
       - name: Verify the ARM64 backend
         if: runner.arch == 'ARM64'
         shell: bash
@@ -60,6 +61,7 @@ jobs:
           path: |
             smoke.log
             profile.csv
+            benchmark.json
 
   cpu-compatibility:
     runs-on: ubuntu-24.04

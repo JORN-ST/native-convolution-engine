@@ -7,6 +7,10 @@
 
 Rust port of the [C++20 implementation](https://github.com/JORN-ST/native-convolution-engine/tree/main). The other implementations are [C11](https://github.com/JORN-ST/native-convolution-engine/tree/c11) and [C++11](https://github.com/JORN-ST/native-convolution-engine/tree/cpp11). The Rust crate uses the standard library and links to the same external single-precision FFTW library as C++20.
 
+## Benchmark output in development builds
+
+Build this branch to get [`benchmark.json` 1.0](docs/benchmark-json.md) alongside `profile.csv`. The published 0.2 Alpha 1 packages predate this change. Each JSON report includes system and compiler information, all three timings per configuration, median, interquartile range, throughput and numerical validation. Run `python3 tests/check_report.py PATH_TO_RESULTS` to verify the report against the CSV. [JSON Schema](docs/benchmark.schema.json)
+
 ## Build and run
 
 Requires Rust 1.85 or newer and the single-precision FFTW development library.
