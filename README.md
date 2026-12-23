@@ -413,3 +413,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the repository history.
 [![Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml)
 
 Ubuntu 24.04 debug builds run Memcheck on pool, dispatch and numerical tests, and Helgrind/DRD on pool tests. Errors and definite, indirect or possible leaks fail CI; reachable FFTW allocations alone do not. Logs are uploaded even on failure. Full benchmark profiling and native NEON coverage are outside this workflow.
+
+### FFTW lifetime
+
+A process-scope RAII guard calls `fftwf_cleanup()` after the worker pool and FFT workspace have been destroyed, including early returns from the benchmark and numerical tests. The guard must not be used while unrelated FFTW plans are live. Local profiling uses Memcheck, Massif, Cachegrind and Callgrind separately from performance timing.
