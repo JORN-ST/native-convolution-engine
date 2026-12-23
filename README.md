@@ -104,3 +104,9 @@ The Android workflow uses NDK r27c (27.2.12479018), Clang and CMake/Ninja with A
 The emulator runs dispatch checks, the numerical test executable when present (C++ variants), benchmark smoke tests with automatic and scalar selection, and invalid/unsupported backend checks. Successful jobs upload ABI-specific Android ELF executables and ELF headers; x86-64 additionally uploads test logs and benchmark CSV files. These are command-line executables, not APKs. Physical ARM Android execution is not yet part of CI; cross-building does not prove runtime correctness or performance on an Android phone. The C11 variant uses its dispatch and self-verifying benchmark tests rather than the separate C++ numerical test binary.
 
 See [CHANGELOG.md](CHANGELOG.md) for the repository history.
+
+## Valgrind CI
+
+[![Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml/badge.svg?branch=cpp11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml)
+
+Ubuntu 24.04 debug builds run Memcheck on pool, dispatch and numerical tests, and Helgrind/DRD on pool tests. Errors and definite, indirect or possible leaks fail CI; reachable FFTW allocations alone do not. Logs are uploaded even on failure. Full benchmark profiling and native NEON coverage are outside this workflow.
