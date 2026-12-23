@@ -1,4 +1,4 @@
-name: Publish v2.0.0
+name: Publish v2.0.0 Alpha 1
 on:
   push:
     branches: ['release/publish-v2.0.0']
@@ -17,26 +17,12 @@ jobs:
           TARGET: 2f094a63fe2a1540493f136f69deda3fec9c69f7
         run: |
           set -euo pipefail
-          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$TARGET"
-          test "$(gh api repos/$GH_REPO/git/matching-refs/tags/v2.0.0 --jq length)" = 0
-          gh release create v2.0.0 --target "$TARGET" --title 'Native Convolution Engine v2.0.0' --latest --notes-file - <<'NOTES'
-          This first GitHub release packages the C++20 benchmark for complex IQ filtering. It compares direct FIR with FFTW overlap-save and overlap-add, so you can measure where FFT convolution becomes faster on your CPU.
-          
-          ## Highlights
-          - Direct FIR with scalar, SSE2, AVX2/FMA and Arm NEON implementations. Runtime dispatch selects a compatible kernel.
-          - Persistent worker threads, reusable aligned buffers and cached FFTW plans.
-          - Autotuning across filter lengths, FFT sizes and thread counts, with numerical checks against an FP64 reference.
-          
-          ## Build and test
-          Install CMake 3.20+, a C++20 compiler and the FFTW development libraries. From the extracted source directory, run:
-          
-          ```sh
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
-          ```
-          
-          See the [README](https://github.com/JORN-ST/native-convolution-engine/blob/v2.0.0/README.md) for platform-specific instructions and benchmark settings.
-          
-          This is a source release. The C11, C++11 and Rust ports are maintained on separate branches and are outside this tag.
-          NOTES
+          release="repos/$GH_REPO/releases/494871094"
+          test "$(gh api "$release" --jq .target_commitish)" = "$TARGET"
+          test "$(gh api "$release" --jq .tag_name)" = v2.0.0
+          test "$(gh api repos/$GH_REPO/git/matching-refs/tags/v2.0.0-alpha.1 --jq length)" = 0
+          gh api --method PATCH "$release" --input - --jq '.html_url' <<'JSON'
+          {"tag_name":"v2.0.0-alpha.1","name":"Native Convolution Engine v2.0.0 Alpha 1","target_commitish":"2f094a63fe2a1540493f136f69deda3fec9c69f7","prerelease":true,"make_latest":"false","body":"This first alpha packages the C++20 benchmark for complex IQ filtering. It compares direct FIR with FFTW overlap-save and overlap-add, so you can measure where FFT convolution becomes faster on your CPU.\n\nThis build is intended for testing. Please include your CPU model, compiler, build flags and benchmark settings when reporting performance or numerical issues.\n\n## Highlights\n- Direct FIR with scalar, SSE2, AVX2/FMA and Arm NEON implementations. Runtime dispatch selects a compatible kernel.\n- Persistent worker threads, reusable aligned buffers and cached FFTW plans.\n- Autotuning across filter lengths, FFT sizes and thread counts, with numerical checks against an FP64 reference.\n\n## Build and test\nInstall CMake 3.20+, a C++20 compiler and the FFTW development libraries. From the extracted source directory, run:\n\n```sh\ncmake -S . -B build -DCMAKE_BUILD_TYPE=Release\ncmake --build build --parallel\nctest --test-dir build --output-on-failure\n```\n\nSee the [README](https://github.com/JORN-ST/native-convolution-engine/blob/v2.0.0-alpha.1/README.md) for platform-specific instructions and benchmark settings.\n\nThis is a source release. The C11, C++11 and Rust ports are maintained on separate branches and are outside this tag."}
+          JSON
+          test "$(gh api "$release" --jq .prerelease)" = true
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v2.0.0-alpha.1 --jq .object.sha)" = "$TARGET"
