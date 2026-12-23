@@ -1,5 +1,7 @@
 # Native Convolution Engine 0.2 · Rust
 
+**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · The release archive contains C++20. Build this port from the `rust` branch.
+
 [![Rust CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml/badge.svg?branch=rust)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
