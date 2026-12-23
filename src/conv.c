@@ -188,6 +188,8 @@ int main(int argc, char **argv) {
     }
     nce_pool_destroy(&pool);
     nce_fft_destroy(&workspace);
+    // Global FFTW cleanup must follow worker shutdown and plan destruction.
+    fftwf_cleanup();
     if (ferror(profile)) ok = 0;
     if (fclose(profile)) ok = 0;
     if (!nce_report_close(&report)) ok = 0;
