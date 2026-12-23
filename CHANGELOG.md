@@ -6,6 +6,8 @@ zapisami zmian projektu.
 
 ## Zmiany po 0.2 Alpha 1
 
+- C11 (#5): jawne `fftwf_cleanup()` po zakończeniu wątków i zniszczeniu planów FFTW. Lokalnie 4/4 CTest PASS; Memcheck testu puli: 0 B przy zakończeniu, 7610 alokacji i zwolnień, 0 błędów.
+
 - C11: dodano [Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml) (`a74217a`): Memcheck, Helgrind i DRD na Ubuntu 24.04, niezerowy status przy wykryciu błędów oraz logi jako artefakty. Testy obejmują dispatch i pulę wątków; pełny benchmark oraz profilowanie nie są bramkami CI. Dodano instrukcję lokalnego uruchomienia i ograniczenia pokrycia SIMD w README.
 
 
