@@ -3,6 +3,8 @@
 #undef main
 
 int main() {
+    FftwCleanup cleanup;
+    Workspace workspace;
     // A replacement thread would lose its thread-local counter, even if the OS
     // reused its ID. Changing the width also checks inactive lanes and barriers.
     nce::WorkerPool pool(8);
@@ -20,7 +22,6 @@ int main() {
         }
     }
 
-    Workspace ws;
     vector<float> xr(N + 127), xi(N + 127);
     vector<IQ> y(N);
     for (size_t i = 0; i < xr.size(); ++i) {
@@ -37,8 +38,8 @@ int main() {
             const int nt = m == 7 ? 3 : 8;
             xr.resize(N + m - 1);
             xi.resize(N + m - 1);
-            FFTConv conv(pool, ws, h, p, nt);
-            auto plan = ws.fft.lane[0].forward[conv.fft.slot];
+            FFTConv conv(pool, workspace, h, p, nt);
+            auto plan = workspace.fft.lane[0].forward[conv.fft.slot];
             if (first && plan != first)
                 return 2;
             first = plan;
