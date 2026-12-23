@@ -1,5 +1,7 @@
 # Native Convolution Engine 0.2
 
+**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · C++20 source release for testing.
+
 [![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
 [![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
@@ -21,7 +23,7 @@ An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT alg
 | [`cpp11`](https://github.com/JORN-ST/native-convolution-engine/tree/cpp11) | C++11 | CMake |
 | [`rust`](https://github.com/JORN-ST/native-convolution-engine/tree/rust) | Rust 1.85+ | Cargo and FFTW |
 
-## Latest update — 22 December 2026
+## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces
 
@@ -285,7 +287,7 @@ C11 led C++20 by 2.49%, down from 7.0% in the initial single sweep. All 1,080 ad
 
 These are best valid configurations per build, not isolated SIMD kernel comparisons. Hosted runners vary in hardware and load; differences cannot be attributed solely to AVX2. See [CI artifacts and logs](https://github.com/JORN-ST/native-convolution-engine/actions/runs/48452992457) for reproducibility data.
 
-## Roadmap — Native Convolution Engine 3.0
+## Roadmap after 0.2
 
 **Updated: 22 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
 
@@ -341,13 +343,13 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Validate Android ARM builds on physical devices and package validated binaries and libraries for Linux, Windows, macOS and Android.
 - [ ] Publish versioned releases and examples for SDR, audio and embedded integration.
 
-### 3.0 release criteria
+### Next release criteria
 
 A documented reusable CPU API, reproducible benchmark suite, numerical regression tests, portable builds and validated streaming behavior are the primary release targets. GPU and ML integrations are exploratory and not prerequisites for the initial CPU release. All unchecked items are planned, not implemented; no release date or speedup is guaranteed.
 
 ## Scope and limitations
 
-Version 0.2 remains a fixed-size experimental benchmark. It is not a production streaming API, now supports CPU dispatch for the direct FIR, but does not provide hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
+Version 0.2 is a fixed-size experimental benchmark with CPU dispatch for direct FIR. It provides no production streaming API, hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
 
 ## License
 
