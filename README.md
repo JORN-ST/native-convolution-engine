@@ -1,6 +1,6 @@
 # Native Convolution Engine 0.2 · Rust
 
-**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · The release archive contains C++20. Build this port from the `rust` branch.
+**[Rust 0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/rust-v0.2-alpha.1)** · Prebuilt CLI packages link single-precision FFTW statically. Choose Windows x64, Linux x64/ARM64 or Android ARM64/ARMv7. Extract the archive into a writable directory and run `run.bat` on Windows or `sh run.sh 4` on Linux and Android. Android packages are command-line tools, with scalar FIR on ARMv7. See the bundled README for verification and benchmark scripts.
 
 [![Rust CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml/badge.svg?branch=rust)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/rust-ci.yml)
 [![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
