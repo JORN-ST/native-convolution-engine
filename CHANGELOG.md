@@ -139,3 +139,5 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
   - Usunięto z gałęzi C11 źródła i testy właściwe wariantowi C++.
 - **fd9fec2 - Dokończenie wariantu C11**
   - Dodano `src/conv.c` oraz konfigurację CMake i CI dla implementacji C11.
+
+- cpp11: dodano RAII cleanup FFTW po zakończeniu wątków i zniszczeniu planów (benchmark oraz testy numeryczne i puli).
