@@ -1,12 +1,12 @@
 # Changelog
 
-## 23 grudnia 2026 — 0.2 Alpha 1
-
-- Ujednolicono numer wersji projektu na 0.2. Cargo używa zapisu 0.2.0.
-
 Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozytorium
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
+
+## 23 grudnia 2026 — 0.2 Alpha 1
+
+- Ujednolicono numer wersji projektu na 0.2. Cargo używa zapisu 0.2.0.
 
 ## 22 grudnia 2026 — Stała pula wątków i bufory FFT
 
@@ -100,7 +100,7 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
   - Dodano pomiar benchmarkowy dla wariantów SSE2 i AVX2.
 - **2e08808 - Poprawka FFTW dla Windows**
   - Naprawiono linkowanie biblioteki FFTW single-precision jako biblioteki współdzielonej.
-- **e7da869 - Dokumentacja projektu i roadmapa 3.0**
+- **e7da869 - Dokumentacja projektu i roadmapa**
   - Udokumentowano zastosowania DSP, architekturę, zakres walidacji i ograniczenia.
   - Dodano roadmapę dla kolejnych etapów API, streamingu i akceleratorów.
 - **2e808aa - Raport porównania C11/C++11/C++20**
@@ -111,7 +111,7 @@ Pełny [raport walidacji CI](https://github.com/JORN-ST/native-convolution-engin
   - Rozszerzono raport o trzy rotowane sweepe i mediany konfiguracji.
 - **de97fe1 - Podsumowanie powtórzonych pomiarów Linux**
   - Zaktualizowano README o mediany i opis ograniczeń wyników.
-- **8c636aa - Priorytety wydajności i roadmapa 3.0**
+- **8c636aa - Priorytety wydajności i roadmapa**
   - Uporządkowano priorytety wydajności, benchmarku, API i dalszego rozwoju.
 - **615092c - Formatowanie źródeł gałęzi `main`**
   - Zastosowano clang-format do bloku SIMD ARM NEON i SSE2 w `src/conv.cpp`.

@@ -1,9 +1,12 @@
 # Native Convolution Engine 0.2 — ISO C11
+
+**[0.2 Alpha 1](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1)** · The release archive contains C++20. Build this port from the `c11` branch.
+
 Pure C implementation of the complex IQ benchmark using FFTW single precision, POSIX threads, register-blocked SSE2/AVX2-FMA/NEON (runtime selection), scalar fallback, overlap-add, overlap-save and a double-precision reference. Same fixed-size workload and autotuning sweep as main. Linux/macOS supported; native Windows MSVC not yet supported because this port uses POSIX threads and clock_gettime. No C++ dependency.
 Build with CMake and run CTest using the default compiler flags for a portable executable.
 Historical Windows measurements in benchmarks/ are from the C++ version, not this port. GPL-3.0-only.
 
-## Latest update — 22 December 2026
+## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces
 
