@@ -23,6 +23,28 @@ An experimental DSP and HPC project exploring register-blocked CPU SIMD, FFT alg
 | [`cpp11`](https://github.com/JORN-ST/native-convolution-engine/tree/cpp11) | C++11 | CMake |
 | [`rust`](https://github.com/JORN-ST/native-convolution-engine/tree/rust) | Rust 1.85+ | Cargo and FFTW |
 
+## Choosing a package and validating performance
+
+Start with the [C++20 release](https://github.com/JORN-ST/native-convolution-engine/releases/tag/v0.2-alpha.1) for the reference benchmark or the [Rust release](https://github.com/JORN-ST/native-convolution-engine/releases/tag/rust-v0.2-alpha.1) to compare implementations. Both use a static single-precision FFTW library. The executables still use operating system libraries.
+
+1. Match the archive to the OS and userland architecture. On Android, run `getprop ro.product.cpu.abilist` and check `getconf LONG_BIT` in Termux. For a 32-bit ARM environment use **android-armv7** (scalar FIR). For 64-bit ARM use **android-arm64** (NEON). Extract inside the Termux home directory. Linux and Android executables are not interchangeable.
+2. Compare the download against the same release's **SHA256SUMS.txt**. Use `sha256sum FILE` or `Get-FileHash FILE -Algorithm SHA256`. Extract into a writable directory.
+3. Run **verify** first, then **run** with automatic dispatch. The first output lines identify the selected kernel. Use **benchmark_all** to compare supported kernels and **benchmark_threads** to sweep worker counts. See the [launcher guide](release/USAGE.md).
+4. Use physical hardware for performance comparisons. Keep the CPU, power mode, background load and thread limit fixed. Warm up once, alternate the two implementations over at least five measured runs and report median throughput and spread. Compare identical tap counts, algorithms, FFT lengths and thread counts from output.log. Each profile.csv contains the winners, which can differ between runs.
+
+The CI checks establish build and numerical compatibility on desktop runners. Android ARM packages are cross-built and inspected. Validate on a device before drawing conclusions about throughput, thermal throttling or battery impact.
+
+### Alpha 1 validation
+
+[GitHub Actions build and package logs](https://github.com/JORN-ST/native-convolution-engine/actions/runs/51382096191) cover Windows x64, Linux x64 and Linux ARM64 execution plus Android cross-builds. The published Windows and Linux x64 archives were also downloaded, checked against their SHA-256 manifests and tested on physical hardware.
+
+| Host | Auto-selected FIR | C++20 | Rust |
+| --- | --- | --- | --- |
+| Linux x64, Intel Core i5 M 580 | SSE2 | 120/120 | 120/120 |
+| Windows x64, Intel Core i7-8565U | AVX2/FMA | 120/120 | 120/120 |
+
+Counts refer to numerical checks in one sweep with a four-thread limit, after a separate single-thread verification. These are compatibility checks. The attached Benchmark-Report.pdf covers earlier C/C++ QEMU measurements only.
+
 ## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces
