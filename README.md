@@ -31,6 +31,25 @@ Count successful thread creations only. The reported method timings include disp
 
 ### CI coverage
 
+[![Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml)
+
+Valgrind CI runs on Ubuntu 24.04 for pushes and pull requests targeting C11, with manual dispatch where available. Three independent jobs run Memcheck (dispatch and pool tests), Helgrind and DRD (pool tests). Debug binaries use GCC-compatible flags `-g -O1 -fno-omit-frame-pointer`. Detected errors fail the job; diagnostic logs are uploaded even on failure. Definite, indirect and possible leaks fail Memcheck; reachable FFTW planner allocations alone do not. Full benchmark profiling, Massif and Cachegrind are not CI gates. Runtime ISA coverage depends on the CPU features exposed by Valgrind; AVX2 and NEON are not guaranteed.
+
+Local reproduction on Ubuntu:
+
+```sh
+sudo apt-get install valgrind libfftw3-dev
+cmake -S . -B build-valgrind -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-g -O1 -fno-omit-frame-pointer"
+cmake --build build-valgrind --parallel
+valgrind --tool=memcheck --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=99 ./build-valgrind/nce_dispatch_tests
+valgrind --tool=memcheck --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=definite,indirect,possible --track-origins=yes --error-exitcode=99 ./build-valgrind/nce_pool_tests
+NCE_AFFINITY=off valgrind --tool=helgrind --error-exitcode=99 ./build-valgrind/nce_pool_tests
+NCE_AFFINITY=off valgrind --tool=drd --error-exitcode=99 ./build-valgrind/nce_pool_tests
+```
+
+Local audit on 23 December 2026 (commit `3b9621c`, Valgrind 3.22.0): zero reported errors in Memcheck, Helgrind and DRD; 88,072 bytes remained reachable in the pool test, with no definite, indirect or possible leaks. This is a local result, not a confirmed GitHub Actions run.
+
+
 [![C11 CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml?query=branch%3Ac11)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
 [![CPU Compatibility](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml/badge.svg?branch=c11)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/cpu-compatibility.yml)
