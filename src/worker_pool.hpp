@@ -44,9 +44,9 @@ class WorkerPool {
         {
             std::lock_guard<std::mutex> lock(mutex_);
             stopping_ = true;
+            for (size_t i = 0; i < threads_.size(); ++i)
+                wake_[i + 1].notify_one();
         }
-        for (size_t i = 0; i < threads_.size(); ++i)
-            wake_[i + 1].notify_one();
         for (auto &t : threads_)
             t.join();
         if (pinned_)
