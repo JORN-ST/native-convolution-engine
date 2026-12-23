@@ -4,8 +4,9 @@
 #include <random>
 
 int main() {
-    nce::WorkerPool pool(4);
+    FftwCleanup cleanup;
     Workspace workspace;
+    nce::WorkerPool pool(4);
     std::mt19937 rng(42);
     std::uniform_real_distribution<float> dist(-1, 1);
     for (int m : {1, 32, 127, 512}) {
