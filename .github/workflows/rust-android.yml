@@ -1,0 +1,62 @@
+name: Rust Android ARMv7
+on:
+  workflow_dispatch:
+  push:
+    branches: [rust]
+    paths: ['src/**', 'Cargo.*', 'build.rs', '.github/workflows/rust-android.yml']
+permissions:
+  contents: read
+jobs:
+  armv7:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Android and Rust targets
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          if [[ ! -d "$ndk" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+          fi
+          echo "LLVM=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_ENV"
+          rustup toolchain install 1.85.0 --profile minimal --target armv7-linux-androideabi
+      - name: Compile static FFTW 3.3.10 for API 24
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://www.fftw.org/fftw-3.3.10.tar.gz -o fftw.tar.gz
+          echo '56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467  fftw.tar.gz' | sha256sum -c
+          tar xzf fftw.tar.gz
+          cd fftw-3.3.10
+          export CC="$LLVM/armv7a-linux-androideabi24-clang" AR="$LLVM/llvm-ar"
+          export RANLIB="$LLVM/llvm-ranlib" CFLAGS="-O3 -fPIC"
+          ./configure --build="$(gcc -dumpmachine)" --host=arm-linux-androideabi \
+            --enable-float --enable-static --disable-shared --disable-fortran \
+            --prefix="$RUNNER_TEMP/fftw"
+          make -j4
+          make install
+      - name: Build and verify ARMv7 CLI
+        run: |
+          set -euo pipefail
+          export FFTW3F_STATIC=1 FFTW3F_LIB_DIR="$RUNNER_TEMP/fftw/lib"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$LLVM/armv7a-linux-androideabi24-clang"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo +1.85.0 build --release --locked --target armv7-linux-androideabi
+          cp target/armv7-linux-androideabi/release/native_convolution .
+          "$LLVM/llvm-readelf" -h -d native_convolution | tee elf.txt
+          grep -Eq 'Machine:[[:space:]]+ARM[[:space:]]*$' elf.txt
+          if grep -i 'NEEDED.*fftw' elf.txt; then exit 1; fi
+          sha256sum native_convolution > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-android-armeabi-v7a
+          path: |
+            native_convolution
+            elf.txt
+            SHA256SUMS.txt
+            LICENSE
+          if-no-files-found: error
+          retention-days: 7
