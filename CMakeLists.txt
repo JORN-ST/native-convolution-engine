@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(NativeConvolutionEngine VERSION 2.0 LANGUAGES CXX)
+project(NativeConvolutionEngine VERSION 0.2 LANGUAGES CXX)
 option(NCE_NATIVE "Host-only optimization of the benchmark (nonportable)" OFF)
 option(NCE_AVX2 "Include the optional runtime-dispatched AVX2/FMA kernel on x86-64" ON)
 

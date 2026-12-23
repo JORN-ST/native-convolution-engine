@@ -1,4 +1,4 @@
-# Native Convolution Engine 2.0
+# Native Convolution Engine 0.2
 
 [![CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/ci.yml)
 [![Performance Regression](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/performance-regression.yml)
@@ -289,7 +289,7 @@ These are best valid configurations per build, not isolated SIMD kernel comparis
 
 **Updated: 22 December 2026.** The next release will prioritize reproducible performance, a reusable native API and streaming execution before additional accelerator backends.
 
-### Completed baseline (2.0)
+### Completed baseline (0.2)
 
 - [x] C11, C++11 and C++20 implementations available in separate branches.
 - [x] Direct SIMD FIR, FFTW overlap-save and overlap-add, multithreading and empirical configuration sweep.
@@ -323,7 +323,7 @@ The repeated Linux measurements show only a 2.49% mean advantage for C11 over C+
 - [ ] Verify allocation-free steady-state processing for the streaming API.
 - [ ] Latency-aware autotuning with profiles keyed by CPU, filter size and workload.
 - [ ] Partitioned FFT convolution for long filters and low-latency applications.
-- [ ] Measure block latency percentiles, memory usage and throughput against the 2.0 baseline.
+- [ ] Measure block latency percentiles, memory usage and throughput against the 0.2 baseline.
 
 ### Phase 4 — Additional hardware acceleration
 
@@ -347,7 +347,7 @@ A documented reusable CPU API, reproducible benchmark suite, numerical regressio
 
 ## Scope and limitations
 
-Version 2.0 remains a fixed-size experimental benchmark. It is not a production streaming API, now supports CPU dispatch for the direct FIR, but does not provide hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
+Version 0.2 remains a fixed-size experimental benchmark. It is not a production streaming API, now supports CPU dispatch for the direct FIR, but does not provide hard real-time guarantees or GPU acceleration. Numerical tolerance and performance depend on the input workload and target hardware.
 
 ## License
 
