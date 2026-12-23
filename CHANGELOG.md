@@ -4,6 +4,11 @@ Ten changelog zbiera unikalne, merytoryczne commity z wszystkich gałęzi repozy
 (`git log --all`). Wspólne commity są wymienione raz. Commity kontrolne Copilot nie są
 zapisami zmian projektu.
 
+## Zmiany po 0.2 Alpha 1
+
+- Wspólny format `benchmark.json` 1.0 dla C11, C++11, C++20 i Rust. Każda konfiguracja zawiera trzy czasy, medianę, rozstęp międzykwartylowy, przepustowość i wynik kontroli numerycznej.
+- Dodano informacje o środowisku, schemat JSON i test zgodności z `profile.csv`. Wydane wcześniej paczki Alpha 1 pozostają bez zmian.
+
 ## 23 grudnia 2026 — 0.2 Alpha 1
 
 - Ujednolicono numer wersji projektu na 0.2. Cargo używa zapisu 0.2.0.

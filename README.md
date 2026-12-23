@@ -6,6 +6,10 @@ Pure C implementation of the complex IQ benchmark using FFTW single precision, P
 Build with CMake and run CTest using the default compiler flags for a portable executable.
 Historical Windows measurements in benchmarks/ are from the C++ version, not this port. GPL-3.0-only.
 
+## Benchmark output in development builds
+
+Build this branch to get [`benchmark.json` 1.0](docs/benchmark-json.md) alongside `profile.csv`. The published 0.2 Alpha 1 packages predate this change. Each JSON report includes system and compiler information, all three timings per configuration, median, interquartile range, throughput and numerical validation. Run `python3 tests/check_report.py PATH_TO_RESULTS` to verify the report against the CSV. [JSON Schema](docs/benchmark.schema.json)
+
 ## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces

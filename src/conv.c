@@ -3,6 +3,7 @@
 #endif
 #define _POSIX_C_SOURCE 200809L
 #include <fftw3.h>
+#include "report.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,10 +28,10 @@ static void *alloc(size_t n, size_t s) {
         abort();
     return p;
 }
-static double now(void) {
+static long long now_ns(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return t.tv_sec + t.tv_nsec * 1e-9;
+    return (long long)t.tv_sec * 1000000000LL + t.tv_nsec;
 }
 static void direct(Job *j, int id) {
     // Partition into complete 16-sample blocks; kernels handle any shorter tails.
@@ -62,28 +63,31 @@ static void execute(Job *j) {
     if (j->method == 2 && j->active > 1 && j->m > 1)
         nce_pool_run(j->pool, j->active, reduce, j);
 }
-static double bench(Job *j, const IQ *ref) {
+static double bench(NceReport *report, Job *j, const IQ *ref) {
     static const char *names[] = {"SIMD", "OLS", "OLA"};
     execute(j);
-    double best = 1e9;
+    long long ns[3];
     for (int k = 0; k < 3; k++) {
-        double t = now();
+        long long start = now_ns();
         execute(j);
-        double dt = now() - t;
-        if (dt < best)
-            best = dt;
+        ns[k] = now_ns() - start;
     }
+    int finite_error = 1;
     double err = 0;
     for (int n = 0; n < N; n++) {
         double e = hypot((double)j->y[n].r - ref[n].r, (double)j->y[n].i - ref[n].i);
         if (!isfinite(e)) {
+            finite_error = 0;
             err = 1e9;
             break;
         }
         if (e > err)
             err = e;
     }
-    double rate = N / best / 1e6;
+    double rate = nce_report_row(report, j->m, names[j->method], j->method ? j->fft.p : 0, j->nt,
+                                 ns, finite_error ? err : -1);
+    if (rate < 0) return -1;
+    double best = N / rate / 1e6;
     printf("M=%d method=%s FFT=%d threads=%d ms=%.4f MSamples=%.4f err=%.8g %s\n", j->m,
            names[j->method], j->method ? j->fft.p : 0, j->nt, best * 1000, rate, err,
            err < .0002 ? "PASS" : "FAIL");
@@ -111,6 +115,12 @@ int main(int argc, char **argv) {
     NcePool pool;
     if (!nce_pool_init(&pool, nce_sweep_width((int)maxnt))) {
         fputs("Unable to create worker pool\n", stderr);
+        fclose(profile);
+        return 1;
+    }
+    NceReport report;
+    if (!nce_report_open(&report, "C11", nce_backend_name(backend), N, (int)maxnt)) {
+        nce_pool_destroy(&pool);
         fclose(profile);
         return 1;
     }
@@ -143,7 +153,7 @@ int main(int argc, char **argv) {
         for (int t = 1; t <= maxnt; t *= 2) {
             j.nt = t;
             j.method = 0;
-            double v = bench(&j, ref);
+            double v = bench(&report, &j, ref);
             if (v < 0)
                 ok = 0;
             if (v > best) {
@@ -156,7 +166,7 @@ int main(int argc, char **argv) {
                 if (sizes[q] >= 2 * m) {
                     nce_fft_prepare(&j.fft, &workspace, h, N, m, sizes[q], t);
                     for (j.method = 1; j.method <= 2; j.method++) {
-                        v = bench(&j, ref);
+                        v = bench(&report, &j, ref);
                         if (v < 0)
                             ok = 0;
                         if (v > best) {
@@ -178,6 +188,8 @@ int main(int argc, char **argv) {
     }
     nce_pool_destroy(&pool);
     nce_fft_destroy(&workspace);
-    fclose(profile);
+    if (ferror(profile)) ok = 0;
+    if (fclose(profile)) ok = 0;
+    if (!nce_report_close(&report)) ok = 0;
     return !ok;
 }

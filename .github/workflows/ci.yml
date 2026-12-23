@@ -18,3 +18,10 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=${{ matrix.cc }}
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
+      - run: python tests/check_report.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c11-results-${{ matrix.os }}-${{ matrix.cc }}
+          path: |
+            build/profile.csv
+            build/benchmark.json

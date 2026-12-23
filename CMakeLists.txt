@@ -32,6 +32,29 @@ endif()
 find_package(Threads REQUIRED)
 find_path(FFTW3_INCLUDE_DIR fftw3.h REQUIRED)
 find_library(FFTW3F_LIBRARY NAMES fftw3f REQUIRED)
+# Restrict build metadata to known options. Compiler command lines may contain private paths.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+    execute_process(COMMAND git rev-parse --verify HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE NCE_REV OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(NCE_REV MATCHES "^[0-9a-f]+$")
+        execute_process(COMMAND git symbolic-ref -q HEAD
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            OUTPUT_VARIABLE NCE_BRANCH OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        foreach(ref HEAD ${NCE_BRANCH})
+            execute_process(COMMAND git rev-parse --git-path ${ref}
+                WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                OUTPUT_VARIABLE NCE_REF_FILE OUTPUT_STRIP_TRAILING_WHITESPACE)
+            get_filename_component(NCE_REF_FILE "${NCE_REF_FILE}" ABSOLUTE)
+            if(EXISTS "${NCE_REF_FILE}")
+                set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${NCE_REF_FILE}")
+            endif()
+        endforeach()
+        add_compile_definitions(NCE_GIT_COMMIT="${NCE_REV}")
+    endif()
+endif()
+add_compile_definitions(NCE_BUILD_OPTIONS="config=$<CONFIG>,native=${NCE_NATIVE},avx2=${NCE_AVX2}")
+
 add_executable(native_convolution src/conv.c)
 target_include_directories(native_convolution PRIVATE "${FFTW3_INCLUDE_DIR}")
 target_link_libraries(native_convolution PRIVATE nce_cpu "${FFTW3F_LIBRARY}" Threads::Threads m)
