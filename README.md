@@ -407,3 +407,9 @@ Version 0.2 is a fixed-size experimental benchmark with CPU dispatch for direct 
 GNU General Public License version 3 (GPL-3.0-only); see [LICENSE](LICENSE). FFTW is separately licensed under GPL-2.0-or-later.
 
 See [CHANGELOG.md](CHANGELOG.md) for the repository history.
+
+## Valgrind CI
+
+[![Valgrind CI](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml/badge.svg?branch=main)](https://github.com/JORN-ST/native-convolution-engine/actions/workflows/valgrind.yml)
+
+Ubuntu 24.04 debug builds run Memcheck on pool, dispatch and numerical tests, and Helgrind/DRD on pool tests. Errors and definite, indirect or possible leaks fail CI; reachable FFTW allocations alone do not. Logs are uploaded even on failure. Full benchmark profiling and native NEON coverage are outside this workflow.
