@@ -30,6 +30,7 @@ jobs:
           cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" @extra
       - run: cmake --build build --config Release --parallel 2
       - run: ctest --test-dir build -C Release --output-on-failure
+      - run: python tests/check_report.py build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,11 +75,13 @@ jobs:
           set -o pipefail
           lscpu > cpu.txt
           /usr/bin/time -v ./build/native_convolution 4 2> resources.txt | tee benchmark.log
+      - run: python tests/check_report.py
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-avx-${{ matrix.avx }}
           path: |
             profile.csv
+            benchmark.json
             benchmark.log
             cpu.txt
             resources.txt

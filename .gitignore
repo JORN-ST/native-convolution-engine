@@ -5,3 +5,4 @@ cmake-build-*/
 *.o
 profile.csv
 !benchmarks/**/profile.csv
+benchmark.json

@@ -8,6 +8,10 @@ Build: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release; cmake --build build --con
 
 GPL-3.0-only. Tests on this branch are independent of main.
 
+## Benchmark output in development builds
+
+Build this branch to get [`benchmark.json` 1.0](docs/benchmark-json.md) alongside `profile.csv`. The published 0.2 Alpha 1 packages predate this change. Each JSON report includes system and compiler information, all three timings per configuration, median, interquartile range, throughput and numerical validation. Run `python3 tests/check_report.py PATH_TO_RESULTS` to verify the report against the CSV. [JSON Schema](docs/benchmark.schema.json)
+
 ## Engineering update — 22 December 2026
 
 ### Persistent workers and FFT workspaces
