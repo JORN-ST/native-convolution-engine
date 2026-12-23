@@ -417,3 +417,7 @@ Ubuntu 24.04 debug builds run Memcheck on pool, dispatch and numerical tests, an
 ### FFTW lifetime
 
 A process-scope RAII guard calls `fftwf_cleanup()` after the worker pool and FFT workspace have been destroyed, including early returns from the benchmark and numerical tests. The guard must not be used while unrelated FFTW plans are live. Local profiling uses Memcheck, Massif, Cachegrind and Callgrind separately from performance timing.
+
+## Full benchmark Valgrind profiling
+
+The `valgrind-profiling.yml` workflow runs the complete two-thread-limit benchmark under Memcheck on pull requests. Manual runs include Massif, Cachegrind (cache simulation enabled) and Callgrind. The default-branch Sunday 03:00 UTC schedule checks out all four implementation branches independently. Diagnostic artifacts include raw profiles, Memcheck XML, benchmark output, commit and tool version. Instrumented timings are not performance baselines; quantitative regression thresholds are not yet enforced. Reachable FFTW allocations alone do not fail Memcheck.
